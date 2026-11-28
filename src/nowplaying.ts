@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { defineWidget, localize, t, type Graphics, type Image, type Theme } from '@kiosko/sdk';
+import { Mpris, gdbusWatch } from './mpris.ts';
 import { clamp, within } from './util.ts';
 
 const execFileAsync = promisify(execFile);
@@ -75,6 +76,14 @@ const mmss = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms 
 
 const gdbus = async (args: string[], signal: AbortSignal) => (await execFileAsync('gdbus', ['call', '--session', ...args], { timeout: 3000, signal })).stdout;
 
+/** The session's players, shared by every widget: asked again only when a monitor says something changed. */
+let players: Mpris | null = null;
+/** For the tests: other `gdbus` calls and monitors (`null`: the real ones, made on first use). */
+export function usePlayers(p: Mpris | null): void {
+  players?.stop();
+  players = p;
+}
+
 /** Covers already decoded, by URL: they change with the song, not on every poll. */
 const covers = new Map<string, Image | null>();
 
@@ -134,21 +143,12 @@ export const nowplaying = defineWidget({
     showCover: t.boolean({ default: true, label: { en: 'Show the cover', es: 'Mostrar la portada', 'zh-Hant': '顯示封面', 'zh-Hans': '显示封面', de: 'Cover zeigen' } }),
   }),
   // Progress is extrapolated in render; what takes a poll to show is a new
-  // song or player. Each poll is several `gdbus` calls.
+  // song or player. A poll asks the players only if a monitor saw a change (mpris.ts).
   intervalMs: 30_000,
   redraw: { everyMs: 5000 },
-  async fetch({ now, options, canvas, signal }): Promise<NowPlayingData | null> {
-    const list = await gdbus(['--dest', 'org.freedesktop.DBus', '--object-path', '/org/freedesktop/DBus', '--method', 'org.freedesktop.DBus.ListNames'], signal);
-    const names = [...list.matchAll(/'(org\.mpris\.MediaPlayer2\.[^']+)'/g)].map((m) => m[1]!);
-    const found: Playing[] = [];
-    for (const name of names) {
-      try {
-        const out = await gdbus(['--dest', name, '--object-path', '/org/mpris/MediaPlayer2', '--method', 'org.freedesktop.DBus.Properties.GetAll', 'org.mpris.MediaPlayer2.Player'], signal);
-        found.push(parsePlayer(out, name.replace('org.mpris.MediaPlayer2.', '').split('.')[0]!, now));
-      } catch {
-        // A player that doesn't answer doesn't hide the others.
-      }
-    }
+  async fetch({ options, canvas, signal }): Promise<NowPlayingData | null> {
+    players ??= new Mpris({ call: gdbus, watch: gdbusWatch });
+    const found = await players.read(signal);
     const best = choosePlayer(found, options.prefer);
     if (!best) return null;
     const art = options.showCover ? await readCover(best.artUrl, (b) => canvas.loadImage(b), signal) : undefined;
