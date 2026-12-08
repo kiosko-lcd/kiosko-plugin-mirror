@@ -1,6 +1,6 @@
 # kiosko-plugin-mirror
 
-MagicMirror²-style cards: countdown, compliments, today and tomorrow, now playing, on this day, air quality, earthquakes, rain radar and traffic.
+MagicMirror²-style cards: countdown and days since, days without, upkeep, compliments, today and tomorrow, now playing, on this day, air quality, earthquakes, rain radar and traffic.
 
 A plugin for [Kiosko](https://github.com/kiosko-lcd/kiosko), the widget mosaic for small USB LCD panels.
 
@@ -30,16 +30,45 @@ npm install --prefix ~/.config/kiosko/plugins kiosko-plugin-mirror
 
 ### Countdown — `mirror/countdown`
 
-Days left until your important dates, nearest first. Birthdays and anniversaries come back every year.
+Days left until your important dates, nearest first, and the days since the ones that still count once they pass. Birthdays and anniversaries come back every year.
 
 ![Countdown](docs/countdown.png)
 
 | Option | Type | Default | |
 |---|---|---|---|
-| `events` | list | `[]` | Dates. Past dates hide themselves; yearly ones come back. |
+| `events` | list | `[]` | Dates. Past dates hide themselves, unless they count the days since; yearly ones come back. |
 | `rows` | number | `4` | Rows. 0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in "+N more". |
 | `warnDays` | number | `7` | Amber from (days before) |
 | `alertDays` | number | `1` | Red from (days before). 0: only on the day. |
+
+### Days without — `mirror/dayswithout`
+
+How many days since the last time (an incident, a cigarette, sugar) and the record to beat. Two taps reset it when it happens again; a third undoes it.
+
+![Days without](docs/dayswithout.png)
+
+Uses: `mirror/marks`.
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `name` | string | `""` | What it counts. As it should read on the card (“Days without sugar”). Counters with the same words share their count on every screen. |
+| `since` | string | `""` | Counting since. Optional: the day the run began, if before you set this up, or on a screen without touch. A reset with a tap counts from then; the later of the two wins. |
+| `showRecord` | boolean | `true` | Show the record. The longest run before this one, and a bar to beat it. |
+
+### Upkeep — `mirror/upkeep`
+
+Chores that come back every so often (the water filter, the boiler, the smoke alarm’s battery): the ones late or due soon, and nothing otherwise. A tap marks one done.
+
+![Upkeep](docs/upkeep.png)
+
+Uses: `mirror/marks`.
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `tasks` | list | `[]` | Chores. Each with how often. Same words, same chore on every screen. |
+| `aheadDays` | number | `7` | Show from (days before it’s due). 0: only once it’s due. Late ones and the ones never done always show. |
+| `rows` | number | `4` | Rows. 0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in "+N more". |
+| `layout` | `auto` \| `one-line` \| `detailed` | `"auto"` | Row layout. Automatic: the widget picks by the tile's shape. |
 
 ### Compliments — `mirror/compliments`
 
@@ -147,6 +176,52 @@ Live traffic flow around your place on a dark TomTom map.
 | `zoom` | number | `12` | Zoom. Higher numbers show a smaller area in more detail. |
 | `latitude` | number | `0` | Latitude. Leave latitude and longitude at 0 to use the place in Settings. |
 | `longitude` | number | `0` | Longitude |
+
+## Data sources
+
+### Resets and chores done — `mirror/marks`
+
+When each “days without” counter was reset, its record, and when each upkeep chore was last done, kept in the plugin’s data folder: the same on every screen, read again when a tap changes it. Options are set once in Kiosko → Settings → Data sources.
+
+*No options.*
+
+### Days without and upkeep: taps, and what is kept
+
+*Days without* counts calendar days from its last reset. Where taps reach
+(a touch screen, or **Tap** in the editor), the first tap asks and the
+second resets it; for a few seconds after, a third tap undoes the reset. A
+counter that has never started starts with one tap. The run that ends
+becomes the record if it is the longest. On a screen without touch, set the
+day it began in its options instead: the later of that day and the last
+reset counts.
+
+*Upkeep* shows the chores late, never done, or due within the days you
+choose (7 by default), and nothing otherwise, so a tile with other widgets
+passes its turn when nothing is due. Each chore has its words, how often
+(a number of days, weeks, months or years) and, optionally, when it was
+last done; one never done shows as due. A tap on a chore asks "done?", a second
+tap on it marks it done today, and a third, a moment after, undoes it. A
+month after 31 January is the last day of February. The *Last done* date in
+the options does for a screen without touch.
+
+What was reset or done when is kept in one small file of the plugin's data
+folder (`marks.json`), the same for every screen, and read again at once
+when a tap changes it: counters and chores with the same words share it.
+Nothing goes over the network and nothing runs between taps.
+
+**Taps act only on screens that allow it.** A reset or a chore done is
+kept and shared on every screen, so these two widgets declare that their
+tap acts (`tapActs`), and Kiosko asks them only on screens whose owner
+allows it: `"touch": { "mode": "all" }` on the screen, in Kiosko's config
+file. With the default (`"navigate"`) a tap on them does what it does on
+any tile (the next widget of the tile, or the next page), and nothing is
+reset or marked done; their hints ("Tap twice to reset") still show there,
+because Kiosko tells widgets whether a screen takes taps, not whether
+theirs reach. The same holds for a finger, the editor's **Tap** and
+`POST /api/screens/<screen>/tap`. A tap less than 0.7 s after the tile
+changed by itself is not taken (the screen's `settleMs`): tap again. These
+tiles change once a minute at most, so that is rare. The dates in the
+options work everywhere.
 
 ### Traffic map: colours and the TomTom key
 

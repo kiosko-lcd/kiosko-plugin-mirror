@@ -45,7 +45,7 @@ test('countdown: yearly dates come back; thresholds in days; rows replace "max"'
   const d = defaultsOf(countdown.options!);
   assert.deepEqual({ rows: d.rows, warnDays: d.warnDays, alertDays: d.alertDays }, { rows: 4, warnDays: 7, alertDays: 1 });
   assert.equal('max' in d, false);
-  const state = (events: { name: string; date: string; yearly: boolean }[]) => ({ options: { ...d, events }, data: undefined, sources: {}, now, working: true, workday: DEFAULT_WORKDAY });
+  const state = (events: { name: string; date: string; yearly: boolean }[]) => ({ options: { ...d, events: events.map((e) => ({ showDaysSince: false, ...e })) }, data: undefined, sources: {}, now, working: true, workday: DEFAULT_WORKDAY });
   assert.equal(countdown.empty!(state([{ name: 'gone', date: '2020-01-01', yearly: false }])), true);
   assert.equal(countdown.empty!(state([{ name: 'bday', date: '2020-01-01', yearly: true }])), false);
 });
@@ -278,7 +278,7 @@ test('place: the cards share latitude and longitude, 0,0 = Settings; booleans na
 test('plugin: every widget has an icon, a category, sizes and demo data', () => {
   assert.equal(plugin.id, 'mirror');
   const ids = (plugin.widgets ?? []).map((w) => w.id);
-  assert.deepEqual(ids, ['countdown', 'compliments', 'tasks', 'nowplaying', 'onthisday', 'airquality', 'earthquakes', 'rainmap', 'trafficmap']);
+  assert.deepEqual(ids, ['countdown', 'dayswithout', 'upkeep', 'compliments', 'tasks', 'nowplaying', 'onthisday', 'airquality', 'earthquakes', 'rainmap', 'trafficmap']);
   for (const w of plugin.widgets ?? []) {
     assert.ok(w.icon && w.category && w.size?.preferred && w.demo, w.id);
     assert.doesNotThrow(() => w.demo!({ options: w.options!.default, now: Date.now(), locale: "en" }), w.id);
