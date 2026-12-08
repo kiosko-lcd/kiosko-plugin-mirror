@@ -1,7 +1,7 @@
 {
   "name": "kiosko-plugin-mirror",
-  "version": "0.2.4",
-  "description": "MagicMirror²-style cards: countdown, compliments, tasks, now playing, on this day, air quality, earthquakes, rain radar and traffic.",
+  "version": "0.3.0",
+  "description": "MagicMirror²-style cards: countdown and days since, days without, upkeep, compliments, tasks, now playing, on this day, air quality, earthquakes, rain radar and traffic.",
   "type": "module",
   "license": "MIT",
   "author": "Loksly <info@kioskolcd.dev> (https://kioskolcd.dev)",

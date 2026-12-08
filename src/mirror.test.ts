@@ -278,7 +278,7 @@ test('place: the cards share latitude and longitude, 0,0 = Settings; booleans na
 test('plugin: every widget has an icon, a category, sizes and demo data', () => {
   assert.equal(plugin.id, 'mirror');
   const ids = (plugin.widgets ?? []).map((w) => w.id);
-  assert.deepEqual(ids, ['countdown', 'compliments', 'tasks', 'nowplaying', 'onthisday', 'airquality', 'earthquakes', 'rainmap', 'trafficmap']);
+  assert.deepEqual(ids, ['countdown', 'dayswithout', 'upkeep', 'compliments', 'tasks', 'nowplaying', 'onthisday', 'airquality', 'earthquakes', 'rainmap', 'trafficmap']);
   for (const w of plugin.widgets ?? []) {
     assert.ok(w.icon && w.category && w.size?.preferred && w.demo, w.id);
     assert.doesNotThrow(() => w.demo!({ options: w.options!.default, now: Date.now(), locale: "en" }), w.id);

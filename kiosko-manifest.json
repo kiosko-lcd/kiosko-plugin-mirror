@@ -9,13 +9,13 @@
     "zh-Hans": "Mirror 卡片",
     "de": "Mirror-Karten"
   },
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": {
-    "en": "MagicMirror²-style cards: countdown, compliments, today and tomorrow, now playing, on this day, air quality, earthquakes, rain radar and traffic.",
-    "es": "Tarjetas al estilo de MagicMirror²: cuenta atrás, frases, hoy y mañana, lo que suena, tal día como hoy, calidad del aire, terremotos, radar de lluvia y tráfico.",
-    "zh-Hant": "MagicMirror² 風格的卡片：倒數、讚美、今天與明天、正在播放、歷史上的今天、空氣品質、地震、降雨雷達與交通。",
-    "zh-Hans": "MagicMirror² 风格的卡片：倒计时、夸夸、今天和明天、正在播放、历史上的今天、空气质量、地震、降雨雷达和路况。",
-    "de": "Karten im Stil von MagicMirror²: Countdown, Sprüche, heute und morgen, was gerade läuft, heute vor … Jahren, Luftqualität, Erdbeben, Regenradar und Verkehr."
+    "en": "MagicMirror²-style cards: countdown and days since, days without, upkeep, compliments, today and tomorrow, now playing, on this day, air quality, earthquakes, rain radar and traffic.",
+    "es": "Tarjetas al estilo de MagicMirror²: cuenta atrás y días desde, días sin, mantenimiento, frases, hoy y mañana, lo que suena, tal día como hoy, calidad del aire, terremotos, radar de lluvia y tráfico.",
+    "zh-Hant": "MagicMirror² 風格的卡片：倒數與已過天數、無……天數、定期保養、讚美、今天與明天、正在播放、歷史上的今天、空氣品質、地震、降雨雷達與交通。",
+    "zh-Hans": "MagicMirror² 风格的卡片：倒计时与已过天数、无……天数、定期保养、夸夸、今天和明天、正在播放、历史上的今天、空气质量、地震、降雨雷达和路况。",
+    "de": "Karten im Stil von MagicMirror²: Countdown und Tage seit, Tage ohne, Wartung, Sprüche, heute und morgen, was gerade läuft, heute vor … Jahren, Luftqualität, Erdbeben, Regenradar und Verkehr."
   },
   "author": "Kiosko",
   "license": "MIT",
@@ -37,8 +37,8 @@
   ],
   "categories": [
     "time",
-    "fun",
     "productivity",
+    "fun",
     "media",
     "info"
   ],
@@ -47,6 +47,7 @@
     "dates",
     "motivation",
     "todo",
+    "home",
     "spotify",
     "mpris",
     "history",
@@ -111,11 +112,11 @@
         "de": "Countdown"
       },
       "description": {
-        "en": "Days left until your important dates, nearest first. Birthdays and anniversaries come back every year.",
-        "es": "Los días que faltan para tus fechas importantes, la más cercana primero. Cumpleaños y aniversarios vuelven cada año.",
-        "zh-Hant": "距離重要日期還有幾天，最近的排在前面。生日和紀念日每年都會再出現。",
-        "zh-Hans": "距离重要日期还有几天，最近的排在前面。生日和纪念日每年都会再出现。",
-        "de": "Die Tage bis zu deinen wichtigen Terminen, der nächste zuerst. Geburtstage und Jahrestage kommen jedes Jahr wieder."
+        "en": "Days left until your important dates, nearest first, and the days since the ones that still count once they pass. Birthdays and anniversaries come back every year.",
+        "es": "Los días que faltan para tus fechas importantes, la más cercana primero, y los días desde las que siguen contando cuando pasan. Cumpleaños y aniversarios vuelven cada año.",
+        "zh-Hant": "距離重要日期還有幾天，最近的排在前面；過去後仍重要的日期，則顯示已過幾天。生日和紀念日每年都會再出現。",
+        "zh-Hans": "距离重要日期还有几天，最近的排在前面；过去后仍重要的日期，则显示已过几天。生日和纪念日每年都会再出现。",
+        "de": "Die Tage bis zu deinen wichtigen Terminen, der nächste zuerst, und die Tage seit denen, die auch danach zählen. Geburtstage und Jahrestage kommen jedes Jahr wieder."
       },
       "icon": "hourglass",
       "category": "time",
@@ -147,7 +148,7 @@
         "properties": {
           "events": {
             "title": "Dates",
-            "description": "Past dates hide themselves; yearly ones come back.",
+            "description": "Past dates hide themselves, unless they count the days since; yearly ones come back.",
             "default": [],
             "x-ui": {
               "label": {
@@ -158,11 +159,11 @@
                 "de": "Termine"
               },
               "help": {
-                "en": "Past dates hide themselves; yearly ones come back.",
-                "es": "Las fechas pasadas desaparecen solas; las de cada año vuelven.",
-                "zh-Hant": "過去的日期會自動隱藏；每年的日期會再次出現。",
-                "zh-Hans": "过去的日期会自动隐藏；每年的日期会再次出现。",
-                "de": "Vergangene Termine verschwinden von selbst; jährliche kommen wieder."
+                "en": "Past dates hide themselves, unless they count the days since; yearly ones come back.",
+                "es": "Las fechas pasadas desaparecen solas, salvo las que cuentan los días desde; las de cada año vuelven.",
+                "zh-Hant": "過去的日期會自動隱藏（設為顯示已過天數的除外）；每年的日期會再次出現。",
+                "zh-Hans": "过去的日期会自动隐藏（设为显示已过天数的除外）；每年的日期会再次出现。",
+                "de": "Vergangene Termine verschwinden von selbst, außer sie zählen die Tage seitdem; jährliche kommen wieder."
               }
             },
             "type": "array",
@@ -170,7 +171,8 @@
               "default": {
                 "name": "",
                 "date": "",
-                "yearly": false
+                "yearly": false,
+                "since": false
               },
               "x-ui": {},
               "type": "object",
@@ -225,6 +227,28 @@
                       "zh-Hant": "生日和紀念日：日期的年份不影響。",
                       "zh-Hans": "生日和纪念日：日期中的年份无所谓。",
                       "de": "Geburtstage und Jahrestage: Das Jahr des Datums spielt keine Rolle."
+                    }
+                  },
+                  "type": "boolean"
+                },
+                "since": {
+                  "title": "Then count the days since",
+                  "description": "Once the date has passed, show how long ago it was (a move, a first day, the day you quit smoking) instead of hiding it: in years on its anniversaries.",
+                  "default": false,
+                  "x-ui": {
+                    "label": {
+                      "en": "Then count the days since",
+                      "es": "Después, contar los días desde",
+                      "zh-Hant": "之後顯示已過天數",
+                      "zh-Hans": "之后显示已过天数",
+                      "de": "Danach die Tage seitdem zählen"
+                    },
+                    "help": {
+                      "en": "Once the date has passed, show how long ago it was (a move, a first day, the day you quit smoking) instead of hiding it: in years on its anniversaries.",
+                      "es": "Cuando la fecha pase, muestra cuánto hace (una mudanza, un primer día, el día que dejaste de fumar) en vez de ocultarla: en años en sus aniversarios.",
+                      "zh-Hant": "日期過去後，顯示已過去多久（搬家、第一天上班、戒菸那天），而不是隱藏；週年當天以年計。",
+                      "zh-Hans": "日期过去后，显示已过去多久（搬家、第一天上班、戒烟那天），而不是隐藏；周年当天以年计。",
+                      "de": "Wenn das Datum vorbei ist, zeigen, wie lange es her ist (ein Umzug, ein erster Tag, der Tag, an dem du mit dem Rauchen aufgehört hast), statt es auszublenden: an Jahrestagen in Jahren."
                     }
                   },
                   "type": "boolean"
@@ -301,6 +325,423 @@
         }
       },
       "screenshot": "docs/countdown.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "mirror/dayswithout",
+      "name": {
+        "en": "Days without",
+        "es": "Días sin",
+        "de": "Tage ohne",
+        "zh-Hans": "无……天数",
+        "zh-Hant": "無……天數"
+      },
+      "description": {
+        "en": "How many days since the last time (an incident, a cigarette, sugar) and the record to beat. Two taps reset it when it happens again; a third undoes it.",
+        "es": "Cuántos días desde la última vez (un incidente, un cigarrillo, el azúcar) y el récord que batir. Dos toques lo reinician cuando vuelve a pasar; un tercero lo deshace.",
+        "de": "Wie viele Tage seit dem letzten Mal (ein Vorfall, eine Zigarette, Zucker) und der Rekord, den es zu schlagen gilt. Zweimal tippen setzt zurück, wenn es wieder passiert; ein drittes Mal macht es rückgängig.",
+        "zh-Hans": "距离上一次（事故、香烟、吃糖）已有多少天，以及要打破的纪录。再次发生时轻触两次即重置，第三次轻触可撤销。",
+        "zh-Hant": "距離上一次（事故、香菸、吃糖）已有多少天，以及要打破的紀錄。再次發生時輕觸兩次即重置，第三次輕觸可復原。"
+      },
+      "icon": "calendar-check",
+      "category": "time",
+      "tags": [
+        "magicmirror",
+        "dates",
+        "motivation"
+      ],
+      "size": {
+        "min": {
+          "w": 160,
+          "h": 90
+        },
+        "preferred": {
+          "w": 360,
+          "h": 240
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "mirror/marks"
+      ],
+      "options": {
+        "default": {
+          "name": "",
+          "since": "",
+          "showRecord": true
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "name": {
+            "title": "What it counts",
+            "description": "As it should read on the card (“Days without sugar”). Counters with the same words share their count on every screen.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "What it counts",
+                "es": "Qué cuentas",
+                "de": "Was gezählt wird",
+                "zh-Hans": "计数内容",
+                "zh-Hant": "計數內容"
+              },
+              "help": {
+                "en": "As it should read on the card (“Days without sugar”). Counters with the same words share their count on every screen.",
+                "es": "Tal como quieres leerlo en la tarjeta («Días sin azúcar»). Los contadores con las mismas palabras comparten la cuenta en todas las pantallas.",
+                "de": "So, wie es auf der Karte stehen soll („Tage ohne Zucker“). Zähler mit denselben Worten teilen sich den Stand auf allen Bildschirmen.",
+                "zh-Hans": "按卡片上想显示的写（“无糖天数”）。文字相同的计数器在所有屏幕上共用同一计数。",
+                "zh-Hant": "按卡片上想顯示的寫（「無糖天數」）。文字相同的計數器在所有螢幕上共用同一計數。"
+              },
+              "placeholder": "Days without an incident"
+            },
+            "type": "string",
+            "maxLength": 60
+          },
+          "since": {
+            "title": "Counting since",
+            "description": "Optional: the day the run began, if before you set this up, or on a screen without touch. A reset with a tap counts from then; the later of the two wins.",
+            "default": "",
+            "x-ui": {
+              "label": {
+                "en": "Counting since",
+                "es": "Contando desde",
+                "de": "Gezählt seit",
+                "zh-Hans": "开始日期",
+                "zh-Hant": "開始日期"
+              },
+              "help": {
+                "en": "Optional: the day the run began, if before you set this up, or on a screen without touch. A reset with a tap counts from then; the later of the two wins.",
+                "es": "Opcional: el día en que empezó la racha, si fue antes de ponerlo, o en una pantalla sin táctil. Un reinicio con un toque cuenta desde entonces; gana la más reciente de las dos.",
+                "de": "Optional: der Tag, an dem die Serie begann, falls vor dem Einrichten, oder auf einem Bildschirm ohne Touch. Ein Zurücksetzen per Tippen zählt ab dann; das spätere der beiden gilt.",
+                "zh-Hans": "可选：连续记录开始的日期（若早于设置时），或用于无触控的屏幕。轻触重置后从重置时算起；以两者中较晚的为准。",
+                "zh-Hant": "可選：連續紀錄開始的日期（若早於設定時），或用於無觸控的螢幕。輕觸重置後從重置時算起；以兩者中較晚的為準。"
+              },
+              "placeholder": "2026-11-02",
+              "format": "date"
+            },
+            "type": "string",
+            "format": "date"
+          },
+          "showRecord": {
+            "title": "Show the record",
+            "description": "The longest run before this one, and a bar to beat it.",
+            "default": true,
+            "x-ui": {
+              "label": {
+                "en": "Show the record",
+                "es": "Mostrar el récord",
+                "de": "Rekord zeigen",
+                "zh-Hans": "显示纪录",
+                "zh-Hant": "顯示紀錄"
+              },
+              "help": {
+                "en": "The longest run before this one, and a bar to beat it.",
+                "es": "La racha más larga antes de esta, y una barra para batirla.",
+                "de": "Die längste Serie vor dieser und ein Balken, um sie zu schlagen.",
+                "zh-Hans": "此前最长的连续天数，以及一条用来超越它的进度条。",
+                "zh-Hant": "此前最長的連續天數，以及一條用來超越它的進度條。"
+              }
+            },
+            "type": "boolean"
+          }
+        }
+      },
+      "screenshot": "docs/dayswithout.png",
+      "animated": false,
+      "urgent": false
+    },
+    {
+      "type": "mirror/upkeep",
+      "name": {
+        "en": "Upkeep",
+        "es": "Mantenimiento",
+        "de": "Wartung",
+        "zh-Hans": "定期保养",
+        "zh-Hant": "定期保養"
+      },
+      "description": {
+        "en": "Chores that come back every so often (the water filter, the boiler, the smoke alarm’s battery): the ones late or due soon, and nothing otherwise. A tap marks one done.",
+        "es": "Tareas que vuelven cada cierto tiempo (el filtro del agua, la caldera, la pila del detector de humo): las atrasadas o que tocan pronto, y nada si no hay. Un toque marca una como hecha.",
+        "de": "Aufgaben, die regelmäßig wiederkommen (der Wasserfilter, die Heizung, die Batterie des Rauchmelders): die überfälligen oder bald fälligen, sonst nichts. Ein Tippen markiert eine als erledigt.",
+        "zh-Hans": "定期要做的事（换滤水芯、检修锅炉、换烟雾报警器电池）：只显示已逾期或即将到期的，没有则不显示。轻触即可标记完成。",
+        "zh-Hant": "定期要做的事（換濾水芯、檢修鍋爐、換煙霧警報器電池）：只顯示已逾期或即將到期的，沒有則不顯示。輕觸即可標記完成。"
+      },
+      "icon": "wrench",
+      "category": "productivity",
+      "tags": [
+        "magicmirror",
+        "dates",
+        "todo",
+        "home"
+      ],
+      "size": {
+        "min": {
+          "w": 240,
+          "h": 100
+        },
+        "preferred": {
+          "w": 400,
+          "h": 300
+        }
+      },
+      "chrome": "card",
+      "sources": [
+        "mirror/marks"
+      ],
+      "options": {
+        "default": {
+          "tasks": [],
+          "ahead": 7,
+          "rows": 4,
+          "layout": "auto"
+        },
+        "x-ui": {},
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "title": "Chores",
+            "description": "Each with how often. Same words, same chore on every screen.",
+            "default": [],
+            "x-ui": {
+              "label": {
+                "en": "Chores",
+                "es": "Tareas",
+                "de": "Aufgaben",
+                "zh-Hans": "保养项目",
+                "zh-Hant": "保養項目"
+              },
+              "help": {
+                "en": "Each with how often. Same words, same chore on every screen.",
+                "es": "Cada una con cada cuánto. Mismas palabras, misma tarea en todas las pantallas.",
+                "de": "Jede mit ihrem Abstand. Gleiche Worte, gleiche Aufgabe auf allen Bildschirmen.",
+                "zh-Hans": "每项设定间隔。文字相同即为同一项，所有屏幕共用。",
+                "zh-Hant": "每項設定間隔。文字相同即為同一項，所有螢幕共用。"
+              }
+            },
+            "type": "array",
+            "items": {
+              "default": {
+                "name": "",
+                "every": 3,
+                "unit": "months",
+                "last": ""
+              },
+              "x-ui": {},
+              "type": "object",
+              "properties": {
+                "name": {
+                  "title": "What",
+                  "default": "",
+                  "x-ui": {
+                    "label": {
+                      "en": "What",
+                      "es": "Qué",
+                      "de": "Was",
+                      "zh-Hans": "事项",
+                      "zh-Hant": "事項"
+                    },
+                    "placeholder": "Change the water filter"
+                  },
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "every": {
+                  "title": "Every",
+                  "default": 3,
+                  "x-ui": {
+                    "label": {
+                      "en": "Every",
+                      "es": "Cada",
+                      "de": "Alle",
+                      "zh-Hans": "每",
+                      "zh-Hant": "每"
+                    }
+                  },
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "unit": {
+                  "title": "Unit",
+                  "default": "months",
+                  "x-ui": {
+                    "label": {
+                      "en": "Unit",
+                      "es": "Unidad",
+                      "de": "Einheit",
+                      "zh-Hans": "单位",
+                      "zh-Hant": "單位"
+                    },
+                    "labels": {
+                      "days": {
+                        "en": "days",
+                        "es": "días",
+                        "de": "Tage",
+                        "zh-Hans": "天",
+                        "zh-Hant": "天"
+                      },
+                      "weeks": {
+                        "en": "weeks",
+                        "es": "semanas",
+                        "de": "Wochen",
+                        "zh-Hans": "周",
+                        "zh-Hant": "週"
+                      },
+                      "months": {
+                        "en": "months",
+                        "es": "meses",
+                        "de": "Monate",
+                        "zh-Hans": "个月",
+                        "zh-Hant": "個月"
+                      },
+                      "years": {
+                        "en": "years",
+                        "es": "años",
+                        "de": "Jahre",
+                        "zh-Hans": "年",
+                        "zh-Hant": "年"
+                      }
+                    }
+                  },
+                  "type": "string",
+                  "enum": [
+                    "days",
+                    "weeks",
+                    "months",
+                    "years"
+                  ]
+                },
+                "last": {
+                  "title": "Last done",
+                  "description": "Optional, to start with, or on a screen without touch: after that a tap marks it done. The later of the two counts.",
+                  "default": "",
+                  "x-ui": {
+                    "label": {
+                      "en": "Last done",
+                      "es": "Hecha por última vez",
+                      "de": "Zuletzt erledigt",
+                      "zh-Hans": "上次完成",
+                      "zh-Hant": "上次完成"
+                    },
+                    "help": {
+                      "en": "Optional, to start with, or on a screen without touch: after that a tap marks it done. The later of the two counts.",
+                      "es": "Opcional, para empezar, o en una pantalla sin táctil: después, un toque la marca como hecha. Cuenta la más reciente de las dos.",
+                      "de": "Optional, für den Anfang oder auf einem Bildschirm ohne Touch: danach markiert ein Tippen sie als erledigt. Das spätere der beiden zählt.",
+                      "zh-Hans": "可选，用于起始或无触控的屏幕：之后轻触即可标记完成。以两者中较晚的为准。",
+                      "zh-Hant": "可選，用於起始或無觸控的螢幕：之後輕觸即可標記完成。以兩者中較晚的為準。"
+                    },
+                    "placeholder": "2026-09-12",
+                    "format": "date"
+                  },
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "ahead": {
+            "title": "Show from (days before it’s due)",
+            "description": "0: only once it’s due. Late ones and the ones never done always show.",
+            "default": 7,
+            "x-ui": {
+              "label": {
+                "en": "Show from (days before it’s due)",
+                "es": "Mostrar desde (días antes de tocar)",
+                "de": "Zeigen ab (Tage vor Fälligkeit)",
+                "zh-Hans": "提前显示（天）",
+                "zh-Hant": "提前顯示（天）"
+              },
+              "help": {
+                "en": "0: only once it’s due. Late ones and the ones never done always show.",
+                "es": "0: solo cuando ya toca. Las atrasadas y las nunca hechas se ven siempre.",
+                "de": "0: erst wenn sie fällig ist. Überfällige und nie erledigte erscheinen immer.",
+                "zh-Hans": "0：到期时才显示。逾期和从未做过的始终显示。",
+                "zh-Hant": "0：到期時才顯示。逾期和從未做過的始終顯示。"
+              },
+              "unit": "d"
+            },
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "rows": {
+            "title": "Rows",
+            "description": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+            "default": 4,
+            "x-ui": {
+              "label": {
+                "en": "Rows",
+                "es": "Filas",
+                "de": "Zeilen",
+                "zh-Hant": "列數",
+                "zh-Hans": "行数"
+              },
+              "help": {
+                "en": "0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in \"+N more\".",
+                "es": "0 = las que quepan. Con un número se ven esas, en filas de un tamaño legible (menos si la tesela no da para ellas); el resto se cuenta en «+N más».",
+                "de": "0 = so viele, wie passen. Eine Zahl zeigt so viele, in Zeilen lesbarer Größe (weniger, wenn die Kachel dafür zu klein ist); der Rest wird als „+N weitere“ gezählt.",
+                "zh-Hant": "0 = 盡量放滿。填數字則顯示該數量，並以易讀的大小排列（方格太小時會減少）；其餘的計入「還有 N 個」。",
+                "zh-Hans": "0 = 尽量放满。填数字则显示该数量，并以易读的大小排列（格子太小时会减少）；其余的计入“还有 N 个”。"
+              }
+            },
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "layout": {
+            "title": "Row layout",
+            "description": "Automatic: the widget picks by the tile's shape.",
+            "default": "auto",
+            "x-ui": {
+              "label": {
+                "en": "Row layout",
+                "es": "Formato de fila",
+                "de": "Zeilenlayout",
+                "zh-Hant": "列版面",
+                "zh-Hans": "行布局"
+              },
+              "help": {
+                "en": "Automatic: the widget picks by the tile's shape.",
+                "es": "Automático: el widget elige según la forma de la tesela.",
+                "de": "Automatisch: Das Widget wählt nach der Form der Kachel.",
+                "zh-Hant": "自動：小工具依方格形狀選擇。",
+                "zh-Hans": "自动：小组件根据格子形状选择。"
+              },
+              "labels": {
+                "auto": {
+                  "en": "Automatic",
+                  "es": "Automático",
+                  "de": "Automatisch",
+                  "zh-Hant": "自動",
+                  "zh-Hans": "自动"
+                },
+                "one-line": {
+                  "en": "One line",
+                  "es": "Una línea",
+                  "de": "Eine Zeile",
+                  "zh-Hant": "單行",
+                  "zh-Hans": "单行"
+                },
+                "detailed": {
+                  "en": "Detailed",
+                  "es": "Detallado",
+                  "de": "Ausführlich",
+                  "zh-Hant": "詳細",
+                  "zh-Hans": "详细"
+                }
+              }
+            },
+            "type": "string",
+            "enum": [
+              "auto",
+              "one-line",
+              "detailed"
+            ]
+          }
+        }
+      },
+      "screenshot": "docs/upkeep.png",
       "animated": false,
       "urgent": false
     },
@@ -1524,7 +1965,32 @@
       "urgent": false
     }
   ],
-  "sources": [],
+  "sources": [
+    {
+      "type": "mirror/marks",
+      "name": {
+        "en": "Resets and chores done",
+        "es": "Reinicios y tareas hechas",
+        "de": "Neustarts und erledigte Aufgaben",
+        "zh-Hans": "重置与已完成的保养",
+        "zh-Hant": "重置與已完成的保養"
+      },
+      "description": {
+        "en": "When each “days without” counter was reset, its record, and when each upkeep chore was last done, kept in the plugin’s data folder: the same on every screen, read again when a tap changes it.",
+        "es": "Cuándo se reinició cada contador de «días sin», su récord y cuándo se hizo por última vez cada tarea de mantenimiento, guardado en la carpeta de datos del plugin: lo mismo en todas las pantallas, leído de nuevo cuando un toque lo cambia.",
+        "de": "Wann jeder „Tage ohne“-Zähler zurückgesetzt wurde, sein Rekord und wann jede Wartungsaufgabe zuletzt erledigt wurde, im Datenordner des Plugins: auf allen Bildschirmen gleich, neu gelesen, wenn ein Tippen es ändert.",
+        "zh-Hans": "每个“无……天数”计数器的重置时间与纪录，以及每项定期保养上次完成的时间，保存在插件的数据文件夹中：所有屏幕共用，轻触改变后立即重新读取。",
+        "zh-Hant": "每個「無……天數」計數器的重置時間與紀錄，以及每項定期保養上次完成的時間，保存在外掛的資料夾中：所有螢幕共用，輕觸改變後立即重新讀取。"
+      },
+      "polled": false,
+      "options": {
+        "default": {},
+        "x-ui": {},
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
   "interludes": [],
   "templates": [],
   "support": {
