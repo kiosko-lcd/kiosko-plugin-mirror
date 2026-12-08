@@ -33,7 +33,7 @@
   "kiosko": {
     "plugin": "./dist/index.js",
     "id": "mirror",
-    "sdk": "^0.2.0",
+    "sdk": "^0.2.24",
     "languages": [
       "en",
       "es",
@@ -60,7 +60,7 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@kiosko/sdk": "^0.2.0"
+    "@kiosko/sdk": "^0.2.24"
   },
   "devDependencies": {
     "@kiosko/sdk": "^0.2.1",

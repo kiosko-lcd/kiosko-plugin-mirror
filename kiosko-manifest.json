@@ -22,7 +22,7 @@
   "homepage": "https://github.com/kiosko-lcd/kiosko-plugin-mirror#readme",
   "repository": "https://github.com/kiosko-lcd/kiosko-plugin-mirror.git",
   "icon": "layout-grid",
-  "sdk": "^0.2.0",
+  "sdk": "^0.2.24",
   "platforms": [
     "linux",
     "darwin",
@@ -172,7 +172,7 @@
                 "name": "",
                 "date": "",
                 "yearly": false,
-                "since": false
+                "showDaysSince": false
               },
               "x-ui": {},
               "type": "object",
@@ -231,7 +231,7 @@
                   },
                   "type": "boolean"
                 },
-                "since": {
+                "showDaysSince": {
                   "title": "Then count the days since",
                   "description": "Once the date has passed, show how long ago it was (a move, a first day, the day you quit smoking) instead of hiding it: in years on its anniversaries.",
                   "default": false,
@@ -492,7 +492,7 @@
       "options": {
         "default": {
           "tasks": [],
-          "ahead": 7,
+          "aheadDays": 7,
           "rows": 4,
           "layout": "auto"
         },
@@ -640,7 +640,7 @@
               }
             }
           },
-          "ahead": {
+          "aheadDays": {
             "title": "Show from (days before it’s due)",
             "description": "0: only once it’s due. Late ones and the ones never done always show.",
             "default": 7,
@@ -1996,5 +1996,16 @@
   "support": {
     "issues": "https://github.com/kiosko-lcd/kiosko-plugin-mirror/issues",
     "docs": "https://github.com/kiosko-lcd/kiosko-plugin-mirror#readme"
+  },
+  "resources": {
+    "memoryMb": 120,
+    "cpu": "low",
+    "note": {
+      "en": "Each rain or traffic map keeps its last picture (660×400) and its map tiles on disk; the other cards keep only their last answer.",
+      "es": "Cada mapa de lluvia o de tráfico guarda su última imagen (660×400) y sus teselas en disco; las demás tarjetas, solo su última respuesta.",
+      "zh-Hant": "每張降雨或交通地圖保留最後一張圖片（660×400），地圖圖塊存放在磁碟上；其他卡片只保留最後一次的回應。",
+      "zh-Hans": "每张降雨或路况地图保留最后一张图片（660×400），地图瓦片存放在磁盘上；其他卡片只保留最后一次的响应。",
+      "de": "Jede Regen- oder Verkehrskarte behält ihr letztes Bild (660×400) und ihre Kartenkacheln auf der Festplatte; die anderen Karten nur ihre letzte Antwort."
+    }
   }
 }

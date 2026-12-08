@@ -26,7 +26,7 @@ export default definePlugin({
   name: { en: 'Mirror cards', es: 'Tarjetas Mirror', 'zh-Hant': 'Mirror 卡片', 'zh-Hans': 'Mirror 卡片', de: 'Mirror-Karten' },
   version: '0.3.0',
   languages: ['en', 'es', 'zh-Hant', 'zh-Hans', 'de'],
-  sdk: '^0.2.0',
+  sdk: '^0.2.24',
   permissions: {
     network: ['air-quality-api.open-meteo.com', 'www.seismicportal.eu', 'api.rainviewer.com', 'tile.openstreetmap.org', 'nominatim.openstreetmap.org', '*.wikipedia.org', 'api.tomtom.com'],
     exec: ['gdbus', 'glab'],
@@ -42,6 +42,19 @@ export default definePlugin({
   author: 'Kiosko',
   license: 'MIT',
   icon: 'layout-grid',
+  // Measured with `kiosko plugins check --resources`: 88 MB settled with all eleven cards, 110 MB at
+  // the peak. Rounded up: the maps keep their last picture each, and real lists can be longer.
+  resources: {
+    memoryMb: 120,
+    cpu: 'low',
+    note: {
+      en: 'Each rain or traffic map keeps its last picture (660×400) and its map tiles on disk; the other cards keep only their last answer.',
+      es: 'Cada mapa de lluvia o de tráfico guarda su última imagen (660×400) y sus teselas en disco; las demás tarjetas, solo su última respuesta.',
+      'zh-Hant': '每張降雨或交通地圖保留最後一張圖片（660×400），地圖圖塊存放在磁碟上；其他卡片只保留最後一次的回應。',
+      'zh-Hans': '每张降雨或路况地图保留最后一张图片（660×400），地图瓦片存放在磁盘上；其他卡片只保留最后一次的响应。',
+      de: 'Jede Regen- oder Verkehrskarte behält ihr letztes Bild (660×400) und ihre Kartenkacheln auf der Festplatte; die anderen Karten nur ihre letzte Antwort.',
+    },
+  },
   widgets: [countdown, dayswithout, upkeep, compliments, tasks, nowplaying, onthisday, airquality, earthquakes, rainmap, trafficmap],
   sources: [marksSource],
 });
