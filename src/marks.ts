@@ -89,11 +89,25 @@ export function writeMark<K extends Kind>(dir: string, kind: K, key: string, now
   const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
   writeFileSync(tmp, JSON.stringify(out));
   renameSync(tmp, file);
+  for (const poke of readers.get(dir) ?? []) poke();
   return out;
 }
 
+/** Who reads each folder's file in this process (the source's watch): told after each write, so a tap shows even where file watching fails. */
+const readers = new Map<string, Set<() => void>>();
+
+function onWrite(dir: string, poke: () => void): () => void {
+  let set = readers.get(dir);
+  if (!set) readers.set(dir, (set = new Set()));
+  set.add(poke);
+  return () => {
+    set.delete(poke);
+    if (!set.size) readers.delete(dir);
+  };
+}
+
 /** Reads the folder's file now and whenever it changes; returns how to stop. */
-export function watchMarks(dir: string, emit: (m: Marks) => void, log: (m: string) => void = () => undefined): () => void {
+export function watchMarks(dir: string, emit: (m: Marks) => void, log: (m: string) => void = () => undefined, watchDir: typeof watch = watch): () => void {
   try {
     mkdirSync(dir, { recursive: true });
   } catch {
@@ -102,13 +116,18 @@ export function watchMarks(dir: string, emit: (m: Marks) => void, log: (m: strin
   emit(readMarks(dir));
   let pending: ReturnType<typeof setTimeout> | undefined;
   let w: ReturnType<typeof watch> | undefined;
+  // A write and its rename come together (and a tap here is told twice: by the watch and by the write): read once, a moment after.
+  const soon = () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => emit(readMarks(dir)), 25);
+  };
+  // The taps of this process, even where watching fails (no inotify left, a network folder).
+  const unpoke = onWrite(dir, soon);
   try {
     // The folder, not the file: a tap replaces the file (a rename), which a watch on the file would lose.
-    w = watch(dir, { persistent: false }, (_ev, file) => {
+    w = watchDir(dir, { persistent: false }, (_ev, file) => {
       if (file && file !== FILE) return;
-      // A write and its rename come together: read once, a moment after.
-      clearTimeout(pending);
-      pending = setTimeout(() => emit(readMarks(dir)), 25);
+      soon();
     });
     w.on('error', (err) => log(`watch: ${err.message}`));
   } catch (err) {
@@ -116,6 +135,7 @@ export function watchMarks(dir: string, emit: (m: Marks) => void, log: (m: strin
   }
   return () => {
     clearTimeout(pending);
+    unpoke();
     w?.close();
   };
 }

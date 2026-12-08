@@ -94,3 +94,22 @@ test('the source reads the file when it starts and again when a tap changes it, 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('where watching fails (no inotify left, a network folder), a tap still reaches every screen of this process', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mirror-marks-'));
+  const seen: Marks[] = [];
+  const broken = (() => {
+    throw new Error('ENOSPC: System limit for number of file watchers reached');
+  }) as unknown as typeof import('node:fs').watch;
+  const logged: string[] = [];
+  const stop = watchMarks(dir, (m) => seen.push(m), (m) => logged.push(m), broken);
+  try {
+    assert.match(logged[0]!, /ENOSPC/);
+    writeMark(dir, 'chores', 'boiler', 5000, () => ({ done: 5000 }));
+    for (let i = 0; i < 50 && seen.length < 2; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(seen.at(-1)!.chores.boiler!.done, 5000, 'told by the write itself');
+  } finally {
+    stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
