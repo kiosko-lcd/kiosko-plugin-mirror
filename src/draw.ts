@@ -36,18 +36,44 @@ const font = (ctx: Ctx, s: TextStyle) => ({ size: s.size, family: s.bold ? ctx.t
 
 export const measure = (g: Graphics, ctx: Ctx, text: string, s: Omit<TextStyle, 'color'>) => ctx.kit.measureTracked(g, text, font(ctx, { ...s, color: '#000' }));
 
-/** A line of text at (x, baseline y), cut with "…" to `maxW`. Returns its width. */
+/**
+ * How far in from its ends a text is kept for its ink to stay between them,
+ * in whole pixels: the kit fits a text by its advance, but its first letter
+ * may start right on its origin or before it (a "T", a "J") and its last one
+ * end past its width (a bold "r"). Measured with the font that paints it,
+ * with a pixel to spare on the left: each system paints with its own font
+ * and hinting.
+ */
+function ink(g: Graphics, text: string, f: { size: number; family: string }): { left: number; right: number } {
+  const chars = [...text];
+  if (!chars.length) return { left: 0, right: 0 };
+  g.save();
+  g.font = `${f.size}px "${f.family}"`;
+  const first = g.measureText(chars[0]!);
+  const last = g.measureText(chars.at(-1)!);
+  g.restore();
+  return { left: Math.max(0, Math.ceil(first.actualBoundingBoxLeft) + 1), right: Math.max(0, Math.ceil(last.actualBoundingBoxRight - last.width)) };
+}
+
+/** A line of text at (x, baseline y), cut with "…" to `maxW` by its ink. Returns how far it reaches from `x`. */
 export function line(g: Graphics, ctx: Ctx, text: string, x: number, y: number, maxW: number, s: TextStyle): number {
   if (maxW <= 0 || !text) return 0;
   const f = font(ctx, s);
-  const cut = ctx.kit.truncate(g, text, maxW, f);
-  ctx.kit.drawTracked(g, cut, x, y, f);
-  return ctx.kit.measureTracked(g, cut, f);
+  const whole = ink(g, text, f);
+  const cut = ctx.kit.truncate(g, text, Math.max(0, maxW - whole.left - whole.right), f);
+  const { left, right } = cut === text ? whole : ink(g, cut, f);
+  const shift = s.align === 'right' ? -right : s.align === 'center' ? 0 : left;
+  ctx.kit.drawTracked(g, cut, x + shift, y, f);
+  return Math.abs(shift) + ctx.kit.measureTracked(g, cut, f);
 }
 
-/** The largest size, from `size` down to `min`, at which `text` fits `maxW`. */
-export const fit = (g: Graphics, ctx: Ctx, text: string, maxW: number, size: number, min: number, bold = false) =>
-  ctx.kit.fitSize(g, text, Math.max(1, maxW), { size, family: bold ? ctx.theme.fonts.sansBold : ctx.theme.fonts.sans }, min);
+/** The largest size, from `size` down to `min`, at which `text` fits `maxW` (by its ink, as `line` cuts it). */
+export function fit(g: Graphics, ctx: Ctx, text: string, maxW: number, size: number, min: number, bold = false): number {
+  const f = { size, family: bold ? ctx.theme.fonts.sansBold : ctx.theme.fonts.sans };
+  // Measured at the largest size: smaller, a letter hangs out no further.
+  const { left, right } = ink(g, text, f);
+  return ctx.kit.fitSize(g, text, Math.max(1, maxW - left - right), f, min);
+}
 
 /** A rounded bar from x to x+w, filled to `frac`. */
 export function bar(g: Graphics, x: number, y: number, w: number, h: number, frac: number, track: string, fill: string): void {
