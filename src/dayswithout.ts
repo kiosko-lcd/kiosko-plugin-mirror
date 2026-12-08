@@ -170,6 +170,8 @@ export const dayswithout = defineWidget<typeof OPTIONS, { name: string; marks: M
   sources: [MARKS],
   redraw: 'minute',
   viewMs: 8_000,
+  // A reset is kept and shared on every screen: a tap that acts (touch mode "all").
+  tapActs: true,
   tap: (ctx) => {
     const v = ctx.view;
     if (isUndo(v)) {

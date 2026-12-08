@@ -263,3 +263,13 @@ test('they stay in their box, at every size, theme, language and view', () => {
   assert.deepEqual(spills, []);
   void DEFAULT_WORKDAY;
 });
+
+test('the counter’s reset and a chore done are kept and shared: taps that act (tapActs), as the store and the screens are told', () => {
+  assert.equal(dayswithout.tapActs, true);
+  assert.equal(upkeep.tapActs, true);
+  // The boolean of a countdown date and the counter's date don't share a name.
+  const countdownEvent = (countdown.options!.props as Record<string, { item?: { props: Record<string, unknown> } }>).events!.item!.props;
+  assert.ok('showDaysSince' in countdownEvent && !('since' in countdownEvent));
+  assert.ok('since' in (dayswithout.options!.props as Record<string, unknown>));
+  assert.ok('aheadDays' in (upkeep.options!.props as Record<string, unknown>));
+});

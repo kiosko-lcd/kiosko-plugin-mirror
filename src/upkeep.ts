@@ -265,6 +265,8 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
     const { tasks, marks } = subject(ctx);
     return !choresShown(tasks, marks, ctx.now, ctx.options.aheadDays).length;
   },
+  // A chore done is kept and shared on every screen: a tap that acts (touch mode "all").
+  tapActs: true,
   tap: (ctx) => {
     const v = ctx.view;
     if (isUndo(v)) {
