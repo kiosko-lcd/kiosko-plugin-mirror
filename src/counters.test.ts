@@ -12,7 +12,7 @@ import { renderWidget, tapWidget, widgetState } from '@kiosko/sdk/testing';
 import { countdown, countdownRows } from './countdown.ts';
 import { dayswithout, resetStreak, streakNow } from './dayswithout.ts';
 import { EMPTY, MARKS, readMarks, type Marks } from './marks.ts';
-import { PANEL_FONTS, panelTheme } from './test-helpers.ts';
+import { PANEL_FONTS, panelTheme, SERIF_FONTS, serifTheme } from './test-helpers.ts';
 import { choresDue, choresShown, markDone, upkeep, type ChoreTask } from './upkeep.ts';
 
 const at = (iso: string) => new Date(iso).getTime();
@@ -273,6 +273,11 @@ test('they stay in their box, at every size, theme, language and view', () => {
 // Text is kept in by its ink, not its advance: some letters paint on their start or before it (a "T", a "J").
 test('and with the panel’s own fonts, the same on every system', { skip: PANEL_FONTS ? false : 'DejaVu not found' }, () => {
   assert.deepEqual(spills(panelTheme), []);
+});
+
+// And with another font's letters: a serif "y" reaches back past its start ("yesterday").
+test('and with a serif font, as some systems fall back to', { skip: SERIF_FONTS ? false : 'DejaVu not found' }, () => {
+  assert.deepEqual(spills(serifTheme), []);
 });
 
 test('the counter’s reset and a chore done are kept and shared: taps that act (tapActs), as the store and the screens are told', () => {

@@ -8,6 +8,7 @@
  */
 import { defineWidget, drawEmpty, drawMore, listLayout, listOptions, localize, t, type Localized, type PluralForms } from '@kiosko/sdk';
 import { anniversary, count, parseDay } from './days.ts';
+import { fit, line } from './draw.ts';
 import { clamp, dayOffset } from './util.ts';
 
 export interface CountdownEvent {
@@ -200,8 +201,10 @@ export const countdown = defineWidget<typeof OPTIONS, CountdownEvent[]>({
         kit.drawTracked(g, e.unit!, box.x + numW + size * 0.18, base, { size: unitSize, family: fonts.sans, color: colors.inkDim });
       } else {
         // "today" / "tomorrow" / "yesterday" take the number's place, in its colour.
-        const ws = kit.fitSize(g, e.word!, nx - box.x - size * 0.3, { size: Math.round(size * 0.8), family: fonts.sans }, unitSize);
-        kit.drawTracked(g, e.word!, box.x, base, { size: ws, family: fonts.sans, color });
+        // By its ink: a "y" may reach back past its start (a serif one does).
+        const wordW = nx - box.x - size * 0.3;
+        const ws = fit(g, ctx, e.word!, wordW, Math.round(size * 0.8), unitSize);
+        line(g, ctx, e.word!, box.x, base, wordW, { size: ws, color });
       }
       const name = kit.truncate(g, e.name, box.x + box.w - nx, { size: nameSize, family: fonts.sans });
       kit.drawTracked(g, name, nx, base, { size: nameSize, family: fonts.sans, color: colors.ink });
