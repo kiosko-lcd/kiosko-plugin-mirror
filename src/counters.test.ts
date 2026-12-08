@@ -7,11 +7,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createBaseContext, defaultsOf, DEFAULT_WORKDAY } from '@kiosko/sdk';
+import { createBaseContext, defaultsOf, DEFAULT_WORKDAY, type Theme } from '@kiosko/sdk';
 import { renderWidget, tapWidget, widgetState } from '@kiosko/sdk/testing';
 import { countdown, countdownRows } from './countdown.ts';
 import { dayswithout, resetStreak, streakNow } from './dayswithout.ts';
 import { EMPTY, MARKS, readMarks, type Marks } from './marks.ts';
+import { PANEL_FONTS, panelTheme } from './test-helpers.ts';
 import { choresDue, choresShown, markDone, upkeep, type ChoreTask } from './upkeep.ts';
 
 const at = (iso: string) => new Date(iso).getTime();
@@ -225,7 +226,8 @@ test('upkeep: a tap on a chore asks, a second on it marks it done today, a third
   assert.deepEqual(await tapWidget(upkeep, { fx: 0.5, fy: 0.1 }, { now }), { view: { confirm: 'change the water filter' } });
 });
 
-test('they stay in their box, at every size, theme, language and view', () => {
+/** Where the cards paint outside their box, with the system's fonts or with the given theme's. */
+function spills(themeOf: (id: string) => string | Theme = (id) => id): string[] {
   const sizes = [
     { w: 160, h: 90 },
     { w: 240, h: 100 },
@@ -257,11 +259,20 @@ test('they stay in their box, at every size, theme, language and view', () => {
     for (const size of sizes) {
       const theme = themes[i % themes.length]!;
       const locale = locales[i++ % locales.length]!;
-      const r = renderWidget(w, { now, size, theme, locale, data: undefined, ...o });
+      const r = renderWidget(w, { now, size, theme: themeOf(theme), locale, data: undefined, ...o });
       if (r.error || r.outside > 0) spills.push(`${name} ${size.w}×${size.h} ${theme} ${locale}: ${r.error ?? `${r.outside} px out`}`);
     }
-  assert.deepEqual(spills, []);
   void DEFAULT_WORKDAY;
+  return spills;
+}
+
+test('they stay in their box, at every size, theme, language and view', () => {
+  assert.deepEqual(spills(), []);
+});
+
+// Text is kept in by its ink, not its advance: some letters paint on their start or before it (a "T", a "J").
+test('and with the panel’s own fonts, the same on every system', { skip: PANEL_FONTS ? false : 'DejaVu not found' }, () => {
+  assert.deepEqual(spills(panelTheme), []);
 });
 
 test('the counter’s reset and a chore done are kept and shared: taps that act (tapActs), as the store and the screens are told', () => {
