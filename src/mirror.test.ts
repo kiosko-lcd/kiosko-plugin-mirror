@@ -45,7 +45,7 @@ test('countdown: yearly dates come back; thresholds in days; rows replace "max"'
   const d = defaultsOf(countdown.options!);
   assert.deepEqual({ rows: d.rows, warnDays: d.warnDays, alertDays: d.alertDays }, { rows: 4, warnDays: 7, alertDays: 1 });
   assert.equal('max' in d, false);
-  const state = (events: { name: string; date: string; yearly: boolean }[]) => ({ options: { ...d, events: events.map((e) => ({ since: false, ...e })) }, data: undefined, sources: {}, now, working: true, workday: DEFAULT_WORKDAY });
+  const state = (events: { name: string; date: string; yearly: boolean }[]) => ({ options: { ...d, events: events.map((e) => ({ showDaysSince: false, ...e })) }, data: undefined, sources: {}, now, working: true, workday: DEFAULT_WORKDAY });
   assert.equal(countdown.empty!(state([{ name: 'gone', date: '2020-01-01', yearly: false }])), true);
   assert.equal(countdown.empty!(state([{ name: 'bday', date: '2020-01-01', yearly: true }])), false);
 });

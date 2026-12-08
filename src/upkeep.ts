@@ -51,7 +51,7 @@ export function choresDue(tasks: readonly ChoreTask[], marks: Marks, now: number
   return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
-/** The ones to show: late, never done, or due within `ahead` days. */
+/** The ones to show: late, never done, or due within `ahead` days (the `aheadDays` option). */
 export const choresShown = (tasks: readonly ChoreTask[], marks: Marks, now: number, ahead: number) => choresDue(tasks, marks, now).filter((c) => c.days === undefined || c.days <= ahead);
 
 /** Marks a chore done at `now`; returns its entry before, for the undo. */
@@ -119,7 +119,7 @@ const OPTIONS = t.object({
       ),
     },
   ),
-  ahead: t.integer({
+  aheadDays: t.integer({
     default: 7,
     min: 0,
     max: 365,
@@ -263,7 +263,7 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
   viewMs: 8_000,
   empty: (ctx) => {
     const { tasks, marks } = subject(ctx);
-    return !choresShown(tasks, marks, ctx.now, ctx.options.ahead).length;
+    return !choresShown(tasks, marks, ctx.now, ctx.options.aheadDays).length;
   },
   tap: (ctx) => {
     const v = ctx.view;
@@ -272,7 +272,7 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
       return { view: null };
     }
     const { tasks, marks } = subject(ctx);
-    const list = choresShown(tasks, marks, ctx.now, ctx.options.ahead);
+    const list = choresShown(tasks, marks, ctx.now, ctx.options.aheadDays);
     const { slots } = slotsOf(ctx.box, list.length, ctx.options);
     const { x, y } = ctx.event;
     const i = slots.findIndex((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
@@ -307,7 +307,7 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
       return;
     }
 
-    const list = choresShown(tasks, marks, ctx.now, ctx.options.ahead);
+    const list = choresShown(tasks, marks, ctx.now, ctx.options.aheadDays);
     if (!list.length) return drawEmpty(g, ctx, ctx.t(T.empty));
     const { plan, colW, slots, hidden, more } = slotsOf(box, list.length, ctx.options);
     const detailed = plan.layout === 'detailed';

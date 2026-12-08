@@ -44,11 +44,11 @@ test('countdown: a date gone by counts the days since when it says so; in years 
     [
       { name: 'Holidays', date: '2026-12-20' },
       { name: 'Deadline gone', date: '2026-12-01' },
-      { name: 'Moved', date: '2026-12-05', since: true },
-      { name: 'Quit smoking', date: '2024-12-08', since: true },
-      { name: 'Started the job', date: '2026-08-30', since: true },
-      { name: 'Yesterday', date: '2026-12-07', since: true },
-      { name: 'Birthday', date: '1990-12-07', yearly: true, since: true },
+      { name: 'Moved', date: '2026-12-05', showDaysSince: true },
+      { name: 'Quit smoking', date: '2024-12-08', showDaysSince: true },
+      { name: 'Started the job', date: '2026-08-30', showDaysSince: true },
+      { name: 'Yesterday', date: '2026-12-07', showDaysSince: true },
+      { name: 'Birthday', date: '1990-12-07', yearly: true, showDaysSince: true },
     ],
     now,
   );
@@ -63,14 +63,14 @@ test('countdown: a date gone by counts the days since when it says so; in years 
       ['Quit smoking', 730, true, 2, true],
     ],
   );
-  const options = { events: [{ name: 'Quit smoking', date: '2024-12-08', yearly: false, since: true }, { name: 'Moved', date: '2026-12-05', yearly: false, since: true }, { name: 'Tomorrow', date: '2026-12-09', yearly: false, since: false }] };
+  const options = { events: [{ name: 'Quit smoking', date: '2024-12-08', yearly: false, showDaysSince: true }, { name: 'Moved', date: '2026-12-05', yearly: false, showDaysSince: true }, { name: 'Tomorrow', date: '2026-12-09', yearly: false, showDaysSince: false }] };
   const r = renderWidget(countdown, { now, options, locale: 'es', size: { w: 400, h: 300 } });
   for (const t of ['mañana', 'Tomorrow', '3', 'días desde', 'Moved', '2', 'años desde', 'Quit smoking']) assert.ok(r.texts.includes(t), `${t} in ${r.texts.join(' | ')}`);
   const en = renderWidget(countdown, { now: now + 2 * DAY, options, locale: 'en' });
   assert.ok(en.texts.includes('days since') && en.texts.includes('5') && en.texts.includes('732') && !en.texts.includes('Tomorrow'), en.texts.join(' | '));
   // Past and not counting: empty, as before.
-  assert.equal(widgetState(countdown, 'empty', { now, options: { events: [{ name: 'Gone', date: '2026-12-01', yearly: false, since: false }] } }), true);
-  assert.equal(widgetState(countdown, 'empty', { now, options: { events: [{ name: 'Gone', date: '2026-12-01', yearly: false, since: true }] } }), false);
+  assert.equal(widgetState(countdown, 'empty', { now, options: { events: [{ name: 'Gone', date: '2026-12-01', yearly: false, showDaysSince: false }] } }), true);
+  assert.equal(widgetState(countdown, 'empty', { now, options: { events: [{ name: 'Gone', date: '2026-12-01', yearly: false, showDaysSince: true }] } }), false);
 });
 
 test('days without: from the reset or the day in the options, the later; the record is the longest run before this one', () => {
@@ -175,12 +175,12 @@ test('upkeep: due from the last time done (a tap or the day in the options, the 
   const marks: Marks = { ...EMPTY, chores: { 'water filter': { done: now - DAY, at: now - DAY } } };
   const w = choresDue(TASKS, marks, now).find((c) => c.name === 'Water filter')!;
   assert.equal(w.days, 61);
-  assert.equal(widgetState(upkeep, 'empty', { now, options: { tasks: TASKS.slice(3, 4), ahead: 7 }, sources: on(EMPTY) }), true);
-  assert.equal(widgetState(upkeep, 'empty', { now, options: { tasks: TASKS, ahead: 7 }, sources: on(EMPTY) }), false);
+  assert.equal(widgetState(upkeep, 'empty', { now, options: { tasks: TASKS.slice(3, 4), aheadDays: 7 }, sources: on(EMPTY) }), true);
+  assert.equal(widgetState(upkeep, 'empty', { now, options: { tasks: TASKS, aheadDays: 7 }, sources: on(EMPTY) }), false);
 });
 
 test('upkeep: what it says, one line or two', () => {
-  const opts = { tasks: TASKS, ahead: 7 };
+  const opts = { tasks: TASKS, aheadDays: 7 };
   const r = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: opts, locale: 'es', size: { w: 400, h: 300 } });
   for (const t of ['10', 'días de retraso', 'Water filter', 'Cada 2 meses · hecha el 28 sept', 'pendiente', 'Cada año · sin hacer aún', 'mañana', '4', 'días']) assert.ok(r.texts.includes(t), `${t} in ${r.texts.join(' | ')}`);
   const small = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: { ...opts, rows: 2 }, locale: 'en', size: { w: 300, h: 110 } });
@@ -188,14 +188,14 @@ test('upkeep: what it says, one line or two', () => {
   assert.ok(small.texts.includes('+2 more'));
   const zh = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: opts, locale: 'zh-TW', size: { w: 400, h: 300 } });
   assert.ok(zh.texts.includes('天前到期') && zh.texts.includes('待辦') && zh.texts.includes('每 2 個月 · 上次 9月28日'), zh.texts.join(' | '));
-  const none = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: { tasks: TASKS.slice(3, 4), ahead: 7 }, locale: 'de' });
+  const none = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: { tasks: TASKS.slice(3, 4), aheadDays: 7 }, locale: 'de' });
   assert.ok(none.texts.includes('Nichts fällig'));
 });
 
 test('upkeep: a tap on a chore asks, a second on it marks it done today, a third undoes; elsewhere, the tile’s', async () => {
   const dir = folder();
   try {
-    const options = { tasks: TASKS, ahead: 7, rows: 4 };
+    const options = { tasks: TASKS, aheadDays: 7, rows: 4 };
     const src = () => on(readMarks(dir));
     // Four rows of 75 px: the first is the water filter.
     const first = await tap(upkeep, { options, sources: src(), dir, at: now, y: 30 });
@@ -212,7 +212,7 @@ test('upkeep: a tap on a chore asks, a second on it marks it done today, a third
     assert.deepEqual(await tap(upkeep, { options, sources: src(), view: done!.view, dir, at: now + 2000 }), { view: null });
     assert.equal(readMarks(dir).chores['water filter'], undefined);
     // Under the rows (nothing there) without a question: the tile's; with one: back to the list.
-    const two = { tasks: TASKS.slice(0, 2), ahead: 7, rows: 4 };
+    const two = { tasks: TASKS.slice(0, 2), aheadDays: 7, rows: 4 };
     assert.deepEqual(await tap(upkeep, { options: two, sources: src(), dir, at: now, y: 290 }), { pass: true });
     assert.deepEqual(await tap(upkeep, { options: two, sources: src(), view: { confirm: 'water filter' }, dir, at: now, y: 290 }), { view: null });
     // Straight through the helper: what it replaced, for the undo.
@@ -246,10 +246,10 @@ test('they stay in their box, at every size, theme, language and view', () => {
     ['counter, undo', dayswithout, { options: { name: 'Days without an incident at work' }, sources: on(streak), view: { undo: null, at: now }, touch: true }],
     ['counter, not started', dayswithout, { options: { name: 'Days without an incident at work' }, sources: on(EMPTY), touch: true }],
     ['counter, no name', dayswithout, { options: { since: '2026-12-01' }, sources: on(EMPTY), touch: true }],
-    ['upkeep', upkeep, { options: { tasks: TASKS, ahead: 30 }, sources: on(EMPTY), touch: true }],
-    ['upkeep, asking', upkeep, { options: { tasks: TASKS, ahead: 30 }, sources: on(EMPTY), view: { confirm: 'smoke alarm battery' } }],
+    ['upkeep', upkeep, { options: { tasks: TASKS, aheadDays: 30 }, sources: on(EMPTY), touch: true }],
+    ['upkeep, asking', upkeep, { options: { tasks: TASKS, aheadDays: 30 }, sources: on(EMPTY), view: { confirm: 'smoke alarm battery' } }],
     ['upkeep, done', upkeep, { options: { tasks: TASKS }, sources: on({ ...EMPTY, chores: { 'water filter': { done: now, at: now } } }), view: { undo: { key: 'water filter', name: 'Water filter', before: null, at: now } } }],
-    ['countdown, since', countdown, { options: { events: [{ name: 'Quit smoking', date: '2020-12-08', yearly: false, since: true }, { name: 'Moved', date: '2026-12-02', yearly: false, since: true }, { name: 'Yesterday', date: '2026-12-07', yearly: false, since: true }] } }],
+    ['countdown, since', countdown, { options: { events: [{ name: 'Quit smoking', date: '2020-12-08', yearly: false, showDaysSince: true }, { name: 'Moved', date: '2026-12-02', yearly: false, showDaysSince: true }, { name: 'Yesterday', date: '2026-12-07', yearly: false, showDaysSince: true }] } }],
   ];
   const spills: string[] = [];
   let i = 0;

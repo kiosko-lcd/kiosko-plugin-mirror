@@ -17,7 +17,7 @@ export interface CountdownEvent {
   /** Comes back every year on the same day (birthdays, anniversaries): the year of `date` doesn't matter. */
   yearly?: boolean;
   /** Once past, count the days since instead of hiding it. */
-  since?: boolean;
+  showDaysSince?: boolean;
 }
 
 const DAY = 86_400_000;
@@ -73,7 +73,7 @@ export function countdownRows(events: readonly CountdownEvent[], now: number): C
     const days = daysUntil(e.date, now, e.yearly);
     if (days === null) continue;
     if (days >= 0) rows.push({ name: e.name, days, since: false, years: 0, milestone: false });
-    else if (e.since && !e.yearly) {
+    else if (e.showDaysSince && !e.yearly) {
       const years = anniversary(parseDay(e.date)!, now);
       rows.push({ name: e.name, days: -days, since: true, years, milestone: years > 0 || -days % 100 === 0 });
     }
@@ -92,7 +92,7 @@ export function demoEvents(now: number, locale = 'en'): CountdownEvent[] {
   return [
     { name: tr({ en: 'Project deadline', es: 'Entrega del proyecto', de: 'Projektabgabe', 'zh-Hant': '專案截止', 'zh-Hans': '项目截止' }), date: dayOffset(now, 1) },
     { name: tr({ en: 'Holidays', es: 'Vacaciones', de: 'Urlaub', 'zh-Hant': '休假', 'zh-Hans': '假期' }), date: dayOffset(now, 5) },
-    { name: tr({ en: 'Moved into the new flat', es: 'Mudanza al piso nuevo', de: 'Umzug in die neue Wohnung', 'zh-Hant': '搬進新家', 'zh-Hans': '搬进新家' }), date: dayOffset(now, -9), since: true },
+    { name: tr({ en: 'Moved into the new flat', es: 'Mudanza al piso nuevo', de: 'Umzug in die neue Wohnung', 'zh-Hant': '搬進新家', 'zh-Hans': '搬进新家' }), date: dayOffset(now, -9), showDaysSince: true },
     { name: tr({ en: "Sam's birthday", es: 'Cumpleaños de Sam', de: 'Sams Geburtstag', 'zh-Hant': '小美的生日', 'zh-Hans': '小美的生日' }), date: `1990${dayOffset(now, 12).slice(4)}`, yearly: true },
     { name: tr({ en: 'Linear algebra exam', es: 'Examen de álgebra lineal', de: 'Klausur Lineare Algebra', 'zh-Hant': '線性代數考試', 'zh-Hans': '线性代数考试' }), date: dayOffset(now, 26) },
     { name: tr({ en: 'Conference talk', es: 'Charla en el congreso', de: 'Konferenzvortrag', 'zh-Hant': '研討會演講', 'zh-Hans': '大会演讲' }), date: dayOffset(now, 74) },
@@ -105,7 +105,7 @@ const OPTIONS = t.object({
       name: t.string({ label: { en: 'What', es: 'Qué', 'zh-Hant': '事項', 'zh-Hans': '事项', de: 'Was' }, placeholder: 'Holidays' }),
       date: t.string({ format: 'date', label: { en: 'Date', es: 'Fecha', 'zh-Hant': '日期', 'zh-Hans': '日期', de: 'Datum' }, placeholder: '2027-01-25' }),
       yearly: t.boolean({ label: { en: 'Every year', es: 'Cada año', 'zh-Hant': '每年', 'zh-Hans': '每年', de: 'Jedes Jahr' }, help: { en: 'Birthdays and anniversaries: the year of the date doesn’t matter.', es: 'Cumpleaños y aniversarios: el año de la fecha da igual.', 'zh-Hant': '生日和紀念日：日期的年份不影響。', 'zh-Hans': '生日和纪念日：日期中的年份无所谓。', de: 'Geburtstage und Jahrestage: Das Jahr des Datums spielt keine Rolle.' } }),
-      since: t.boolean({
+      showDaysSince: t.boolean({
         label: { en: 'Then count the days since', es: 'Después, contar los días desde', 'zh-Hant': '之後顯示已過天數', 'zh-Hans': '之后显示已过天数', de: 'Danach die Tage seitdem zählen' },
         help: {
           en: 'Once the date has passed, show how long ago it was (a move, a first day, the day you quit smoking) instead of hiding it: in years on its anniversaries.',

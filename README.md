@@ -66,7 +66,7 @@ Uses: `mirror/marks`.
 | Option | Type | Default | |
 |---|---|---|---|
 | `tasks` | list | `[]` | Chores. Each with how often. Same words, same chore on every screen. |
-| `ahead` | number | `7` | Show from (days before it’s due). 0: only once it’s due. Late ones and the ones never done always show. |
+| `aheadDays` | number | `7` | Show from (days before it’s due). 0: only once it’s due. Late ones and the ones never done always show. |
 | `rows` | number | `4` | Rows. 0 = as many as fit. A number shows that many, in rows of a readable size (fewer when the tile is too small for them); the rest are counted in "+N more". |
 | `layout` | `auto` \| `one-line` \| `detailed` | `"auto"` | Row layout. Automatic: the widget picks by the tile's shape. |
 
