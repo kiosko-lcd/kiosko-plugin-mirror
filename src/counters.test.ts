@@ -127,7 +127,9 @@ test('days without: what it says, the views of a tap, and nothing started yet', 
   const say = (o: { options?: Record<string, unknown>; view?: unknown; touch?: boolean; locale?: string; m?: Marks; size?: { w: number; h: number } }) =>
     renderWidget(dayswithout, { now, data: undefined, sources: on(o.m ?? marks), options: { name: 'Días sin azúcar', ...o.options }, locale: o.locale ?? 'es', ...(o.view !== undefined ? { view: o.view } : {}), ...(o.touch ? { touch: true } : {}), size: o.size ?? { w: 360, h: 240 } }).texts;
   const plain = say({});
-  for (const t of ['Días sin azúcar', '18', 'días', 'desde el 20 nov', ' · Récord: 41 días', ' · 3 reinicios']) assert.ok(plain.includes(t), `${t} in ${plain.join(' | ')}`);
+  for (const t of ['Días sin azúcar', '18', 'días', 'desde el 20 nov']) assert.ok(plain.includes(t), `${t} in ${plain.join(' | ')}`);
+  // After the date or starting a line of their own, as the panel's fonts leave room.
+  for (const t of ['Récord: 41 días', '3 reinicios']) assert.ok(plain.some((p) => p.replace(/^ · /, '') === t), `${t} in ${plain.join(' | ')}`);
   assert.ok(!plain.includes('Toca dos veces para reiniciar'), 'no hint where taps don’t reach');
   assert.ok(say({ touch: true }).includes('Toca dos veces para reiniciar'));
   assert.ok(say({ touch: true, view: 'confirm' }).includes('Toca otra vez para reiniciar'));
@@ -182,7 +184,7 @@ test('upkeep: due from the last time done (a tap or the day in the options, the 
 
 test('upkeep: what it says, one line or two', () => {
   const opts = { tasks: TASKS, aheadDays: 7 };
-  const r = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: opts, locale: 'es', size: { w: 400, h: 300 } });
+  const r = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: opts, locale: 'es', size: { w: 440, h: 300 } }); // two lines a row with the panel's own fonts
   for (const t of ['10', 'días de retraso', 'Water filter', 'Cada 2 meses · hecha el 28 sept', 'pendiente', 'Cada año · sin hacer aún', 'mañana', '4', 'días']) assert.ok(r.texts.includes(t), `${t} in ${r.texts.join(' | ')}`);
   const small = renderWidget(upkeep, { now, data: undefined, sources: on(EMPTY), options: { ...opts, rows: 2 }, locale: 'en', size: { w: 300, h: 110 } });
   assert.ok(small.texts.includes('days late') && !small.texts.some((t) => t.startsWith('Every')), small.texts.join(' | '));
