@@ -295,3 +295,18 @@ test('earthquakes: place names asked in the reader script; cards without a place
   assert.match(errorMessage(noPlace(), 'zh-CN'), /^没有坐标/);
   assert.match(errorMessage(noPlace(), 'en'), /^No coordinates/);
 });
+
+test('compliments: a narrow tile gets a smaller letter, never a word cut in two', () => {
+  const drawn: string[] = [];
+  const spy = { ...kit, drawTracked: (_g: unknown, line: string) => void drawn.push(line) } as unknown as typeof kit;
+  const options = { ...defaultsOf(compliments.options!), anytime: ['Respira.'] };
+  const box = { x: 0, y: 0, w: 150, h: 140 };
+  const ctx = { ...createBaseContext({ now: 123 }), options, data: undefined, box, theme: DEFAULT_THEME, fonts: DEFAULT_THEME.fonts, kit: spy, preview: false, working: true };
+  compliments.render(createCanvas(150, 140).getContext('2d'), ctx as never);
+  assert.deepEqual(drawn, ['Respira.']);
+  // Chinese still wraps between characters at the largest size that fits.
+  drawn.length = 0;
+  compliments.render(createCanvas(150, 140).getContext('2d'), { ...ctx, options: { ...options, anytime: ['今天也要好好照顧自己'] } } as never);
+  assert.ok(drawn.length > 1, 'wrapped over several lines');
+  assert.equal(drawn.join(''), '今天也要好好照顧自己');
+});
