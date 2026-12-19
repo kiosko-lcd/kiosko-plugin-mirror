@@ -91,13 +91,17 @@ export const compliments = defineWidget({
     const text = pick(phrasesFor(options, pickLanguage), now, options.changeMs);
     if (!text) return;
     const family = theme.fonts.sans;
-    // The largest size at which it fits in up to four lines without an ellipsis.
+    // The largest size at which it fits in up to four lines without an
+    // ellipsis and without cutting a word in two («Respi / ra.»).
+    // Chinese and Japanese break between any two characters: no words to keep.
+    const words = /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(text) ? [] : text.split(/\s+/).filter(Boolean);
     let size = Math.round(clamp(options.maxSize, 12, box.h));
     let lines: string[] = [];
     for (; size >= 12; size -= 2) {
       const maxLines = Math.max(1, Math.min(4, Math.floor(box.h / (size * 1.2))));
       lines = kit.wrapLines(g, text, box.w, maxLines, { size, family });
-      if (lines.length * size * 1.2 <= box.h && !lines.at(-1)?.endsWith('…')) break;
+      const whole = words.every((w) => kit.measureTracked(g, w, { size, family }) <= box.w);
+      if (whole && lines.length * size * 1.2 <= box.h && !lines.at(-1)?.endsWith('…')) break;
     }
     const lh = size * 1.2;
     const top = box.y + (box.h - lines.length * lh) / 2 + size * 0.85;
