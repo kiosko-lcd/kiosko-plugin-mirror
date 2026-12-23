@@ -132,6 +132,8 @@ interface Section {
   items: TaskItem[];
 }
 
+const NOTHING = { en: 'Nothing', es: 'Nada', 'zh-Hant': '無', 'zh-Hans': '无', de: 'Nichts' };
+
 interface TaskPainter {
   g: Graphics;
   ctx: RenderContext<unknown, TasksData>;
@@ -154,7 +156,7 @@ function drawSection(p: TaskPainter, s: Section, area: Box, rows: number): numbe
   kit.drawTracked(g, kit.truncate(g, s.title, area.w, { size: small, family: fonts.sans }), area.x, area.y + rowH / 2 + small * 0.45, { size: small, family: fonts.sans, color: colors.inkDim, smallCaps: true, tracking: 1 });
   const itemRows = Math.max(1, rows - 1);
   if (!s.items.length) {
-    kit.drawTracked(g, tr({ en: 'Nothing', es: 'Nada', 'zh-Hant': '無', 'zh-Hans': '无', de: 'Nichts' }), area.x, baseOf(1), { size, family: fonts.sans, color: colors.inkFaint });
+    kit.drawTracked(g, tr(NOTHING), area.x, baseOf(1), { size, family: fonts.sans, color: colors.inkFaint });
     return 2 * rowH;
   }
   const fits = s.items.length <= itemRows;
@@ -186,6 +188,49 @@ function drawSection(p: TaskPainter, s: Section, area: Box, rows: number): numbe
     return (1 + shown.length) * rowH + moreH;
   }
   return (1 + shown.length) * rowH;
+}
+
+/**
+ * A column with height to spare: every text whole, on up to three lines,
+ * with some air between them. False (nothing painted) when no text needs
+ * it or they don't fit so.
+ */
+function drawRoomy(p: TaskPainter, sections: Section[], box: Box): boolean {
+  const { g, ctx, rowH } = p;
+  const { kit, theme } = ctx;
+  const { colors, fonts } = theme;
+  const size = Math.round(rowH * 0.76);
+  const small = Math.round(rowH * 0.62);
+  const font = { size, family: fonts.sans };
+  const markOf = (it: TaskItem) => (it.kind === 'meeting' && it.time ? { text: it.time, size: small, family: fonts.mono, color: colors.info } : { text: it.kind === 'issue' ? '◆' : '•', size: small, family: fonts.sans, color: it.late ? colors.alert : colors.inkDim });
+  const laid = sections.map((s) => ({
+    s,
+    items: s.items.map((it) => {
+      const mark = markOf(it);
+      const indent = kit.measureTracked(g, mark.text, mark) + small * 0.5;
+      return { it, mark, indent, lines: kit.wrapLines(g, it.text, box.w - indent, 3, font) };
+    }),
+  }));
+  const lh = size * 1.25;
+  const gap = rowH * 0.4;
+  const height = laid.reduce((a, { items }) => a + rowH * 1.4 + (items.length ? items.reduce((b, i) => b + i.lines.length * lh + gap, 0) : lh + gap), 0);
+  if (height > box.h || !laid.some(({ items }) => items.some((i) => i.lines.length > 1))) return false;
+  let y = box.y;
+  for (const { s, items } of laid) {
+    kit.drawTracked(g, kit.truncate(g, s.title, box.w, { size: small, family: fonts.sans }), box.x, y + rowH / 2 + small * 0.45, { size: small, family: fonts.sans, color: colors.inkDim, smallCaps: true, tracking: 1 });
+    y += rowH * 1.15;
+    if (!items.length) {
+      kit.drawTracked(g, ctx.t(NOTHING), box.x, y + size * 0.95, { ...font, color: colors.inkFaint });
+      y += lh + gap;
+    }
+    for (const { it, mark, indent, lines } of items) {
+      kit.drawTracked(g, mark.text, box.x, y + size * 0.95, mark);
+      lines.forEach((l, i) => kit.drawTracked(g, l, box.x + indent, y + size * 0.95 + i * lh, { ...font, color: it.late ? colors.alert : colors.ink }));
+      y += lines.length * lh + gap;
+    }
+    y += rowH * 0.25;
+  }
+  return true;
 }
 
 export const tasks = defineWidget({
@@ -274,6 +319,7 @@ export const tasks = defineWidget({
     }
     if (sections.length === 1) return void drawSection(p, today, box, slots);
     const need = sections.map(linesOf);
+    if (need[0]! + need[1]! <= slots && drawRoomy(p, sections, box)) return;
     if (need[0]! + need[1]! <= slots) {
       const used = drawSection(p, today, box, need[0]!);
       drawSection(p, tomorrow, { ...box, y: box.y + used }, need[1]!);
