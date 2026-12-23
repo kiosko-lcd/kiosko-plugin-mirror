@@ -9,7 +9,7 @@
     "zh-Hans": "Mirror 卡片",
     "de": "Mirror-Karten"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": {
     "en": "MagicMirror²-style cards: countdown and days since, days without, upkeep, compliments, today and tomorrow, now playing, on this day, air quality, earthquakes, rain radar and traffic.",
     "es": "Tarjetas al estilo de MagicMirror²: cuenta atrás y días desde, días sin, mantenimiento, frases, hoy y mañana, lo que suena, tal día como hoy, calidad del aire, terremotos, radar de lluvia y tráfico.",

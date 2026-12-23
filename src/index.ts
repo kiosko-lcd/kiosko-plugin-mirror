@@ -24,7 +24,7 @@ export { airquality, compliments, countdown, dayswithout, earthquakes, marksSour
 export default definePlugin({
   id: 'mirror',
   name: { en: 'Mirror cards', es: 'Tarjetas Mirror', 'zh-Hant': 'Mirror 卡片', 'zh-Hans': 'Mirror 卡片', de: 'Mirror-Karten' },
-  version: '0.3.0',
+  version: '0.3.1',
   languages: ['en', 'es', 'zh-Hant', 'zh-Hans', 'de'],
   sdk: '^0.2.24',
   permissions: {
