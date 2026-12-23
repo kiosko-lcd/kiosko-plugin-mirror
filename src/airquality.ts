@@ -6,6 +6,7 @@
  * levels (low, moderate, high) are a rough guide.
  */
 import { defineWidget, hanScript, placeOf, t, type Localized } from '@kiosko/sdk';
+import { isInk, onLight, readable } from './draw.ts';
 import { clamp, fmt, noPlace, placeOptions, within } from './util.ts';
 
 export const POLLEN = {
@@ -158,7 +159,9 @@ export const airquality = defineWidget({
     const { colors, fonts } = theme;
     const index = data.index ?? 'european';
     const cat = aqiCategory(data.aqi, index);
-    const col = LEVEL_COLOR[index][cat.level]!;
+    const level = LEVEL_COLOR[index][cat.level]!;
+    // The scales are made for a dark card; on a light one the greens and yellows need to go darker.
+    const col = isInk(theme) ? colors.ink : onLight(colors.surface) ? readable(level, colors.surface) : level;
     const label = tr(cat.label);
     const indexName = INDEX_NAME[index];
     const gases: [string, number][] = [[tr({ en: 'PM2.5', es: 'PM2,5', 'zh-Hant': 'PM2.5', 'zh-Hans': 'PM2.5', de: 'PM2,5' }), data.pm2_5], ['PM10', data.pm10], ['O₃', data.ozone], ['NO₂', data.no2]];

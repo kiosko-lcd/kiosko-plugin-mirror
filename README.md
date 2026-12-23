@@ -154,7 +154,7 @@ Recent earthquakes around you (EMSC) on a polar map, with magnitude, place and t
 
 ### Rain radar — `mirror/rainmap`
 
-Latest rain radar (RainViewer) over a dark OpenStreetMap map, home in the centre. By default only shows while it rains nearby.
+Latest rain radar (RainViewer) over an OpenStreetMap map, dark or light like the theme, home in the centre. By default only shows while it rains nearby.
 
 ![Rain radar](docs/rainmap.png)
 
@@ -166,7 +166,7 @@ Latest rain radar (RainViewer) over a dark OpenStreetMap map, home in the centre
 
 ### Traffic map — `mirror/trafficmap`
 
-Live traffic flow around your place on a dark TomTom map.
+Live traffic flow around your place on a TomTom map, dark or light like the theme.
 
 ![Traffic map](docs/trafficmap.png)
 

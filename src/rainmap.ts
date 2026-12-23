@@ -1,7 +1,7 @@
 /**
  * Rain radar around home. A port of MMM-RAIN-MAP: the latest RainViewer
- * radar image (free, no key) over the OpenStreetMap map, darkened for the
- * panel, with home in the centre. The free radar only goes up to zoom 7, so
+ * radar image (free, no key) over the OpenStreetMap map, darkened on a
+ * dark theme, with home in the centre. The free radar only goes up to zoom 7, so
  * it's a regional view (about 450 km wide).
  *
  * By default it only takes its turn when it rains in the area
@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { defineWidget, placeOf, t, type Box, type Canvas, type Graphics, type RenderContext } from '@kiosko/sdk';
+import { drawHome, isLightMap, mapLook } from './map.ts';
 import { clamp, noPlace, placeOptions, USER_AGENT, within } from './util.ts';
 
 /** Size of the composed map; it's drawn cropped to the card's box. */
@@ -70,6 +71,8 @@ async function baseTile(dir: string, x: number, y: number, signal: AbortSignal):
 export interface RainData {
   /** The composed map with the radar on top. Absent in demo data. */
   img?: Canvas;
+  /** The map was made light, for a light theme. */
+  light?: boolean;
   /** Time of the radar image, ms epoch. */
   time: number;
   /** Fraction of the map with rain, 0..1. */
@@ -77,15 +80,15 @@ export interface RainData {
 }
 
 /**
- * A made-up radar (dark map, a front of rain cells) for the gallery, where
+ * A made-up radar (a plain map, a front of rain cells) for the gallery, where
  * there's no network: deterministic, so previews don't flicker.
  */
-function drawSampleRadar(g: Graphics, box: Box, kit: RenderContext<unknown, unknown>['kit']): void {
+function drawSampleRadar(g: Graphics, box: Box, kit: RenderContext<unknown, unknown>['kit'], ground: string): void {
   g.save();
   g.beginPath();
   g.rect(box.x, box.y, box.w, box.h);
   g.clip();
-  g.fillStyle = '#0B0F14';
+  g.fillStyle = ground;
   g.fillRect(box.x, box.y, box.w, box.h);
   const rnd = kit.rng(7);
   // Faint "roads" so it reads as a map.
@@ -119,11 +122,11 @@ export const rainmap = defineWidget({
   id: 'rainmap',
   name: { en: 'Rain radar', es: 'Radar de lluvia', 'zh-Hant': '降雨雷達', 'zh-Hans': '降雨雷达', de: 'Regenradar' },
   description: {
-    en: 'Latest rain radar (RainViewer) over a dark OpenStreetMap map, home in the centre. By default only shows while it rains nearby.',
-    es: 'El último radar de lluvia (RainViewer) sobre un mapa oscuro de OpenStreetMap, con casa en el centro. Por defecto sólo sale si llueve cerca.',
-    'zh-Hant': '最新的降雨雷達（RainViewer），疊在深色的 OpenStreetMap 地圖上，家在中央。預設只在附近下雨時顯示。',
-    'zh-Hans': '最新的降雨雷达（RainViewer），叠加在深色的 OpenStreetMap 地图上，家在中心。默认只在附近下雨时显示。',
-    de: 'Das aktuelle Regenradar (RainViewer) über einer dunklen OpenStreetMap-Karte, dein Zuhause in der Mitte. Standardmäßig nur sichtbar, wenn es in der Nähe regnet.',
+    en: 'Latest rain radar (RainViewer) over an OpenStreetMap map, dark or light like the theme, home in the centre. By default only shows while it rains nearby.',
+    es: 'El último radar de lluvia (RainViewer) sobre un mapa de OpenStreetMap, oscuro o claro como el tema, con casa en el centro. Por defecto sólo sale si llueve cerca.',
+    'zh-Hant': '最新的降雨雷達（RainViewer），疊在 OpenStreetMap 地圖上，深淺隨主題，家在中央。預設只在附近下雨時顯示。',
+    'zh-Hans': '最新的降雨雷达（RainViewer），叠加在 OpenStreetMap 地图上，深浅随主题，家在中心。默认只在附近下雨时显示。',
+    de: 'Das aktuelle Regenradar (RainViewer) über einer OpenStreetMap-Karte, dunkel oder hell wie das Design, dein Zuhause in der Mitte. Standardmäßig nur sichtbar, wenn es in der Nähe regnet.',
   },
   icon: 'cloud-rain',
   category: 'info',
@@ -134,7 +137,9 @@ export const rainmap = defineWidget({
     ...placeOptions(),
   }),
   intervalMs: 10 * 60_000,
-  async fetch({ options, location, canvas, cacheDir, dataDir, signal }): Promise<RainData> {
+  // For `size.dark`: the map matches the theme.
+  fetchSize: true,
+  async fetch({ options, location, canvas, cacheDir, dataDir, signal, size: tileSize }): Promise<RainData> {
     const at = placeOf(options, location);
     if (!at) throw noPlace();
     const res = await fetch('https://api.rainviewer.com/public/weather-maps.json', { headers: { 'User-Agent': USER_AGENT }, signal: within(signal, 10_000) });
@@ -142,12 +147,13 @@ export const rainmap = defineWidget({
     const maps = (await res.json()) as { host?: string; radar?: { past?: { time: number; path: string }[] } };
     const frame = maps.radar?.past?.at(-1);
     if (!maps.host || !frame) throw new Error('RainViewer returned no radar frames');
+    const light = tileSize?.dark === false;
     const c = worldPx(at.latitude, at.longitude, ZOOM);
     const tiles = tilesAround(c.x, c.y, OUT_W / SCALE, OUT_H / SCALE);
     const out = canvas.createCanvas(OUT_W, OUT_H);
     const radar = canvas.createCanvas(OUT_W, OUT_H);
     const ctx = out.getContext('2d'), rctx = radar.getContext('2d');
-    ctx.fillStyle = '#0B0F14';
+    ctx.fillStyle = mapLook(light).ground;
     ctx.fillRect(0, 0, OUT_W, OUT_H);
     const size = 256 * SCALE;
     for (const tile of tiles) {
@@ -155,50 +161,47 @@ export const rainmap = defineWidget({
       if (b) ctx.drawImage(await canvas.loadImage(b), tile.dx * SCALE, tile.dy * SCALE, size, size);
       if (r && isPng(r)) rctx.drawImage(await canvas.loadImage(r), tile.dx * SCALE, tile.dy * SCALE, size, size);
     }
-    // OpenStreetMap is light: grey, inverted and tinted night blue, so the radar stands out.
+    // OpenStreetMap is light and colourful: grey, so the radar stands out, and on a dark theme inverted and tinted night blue.
     ctx.globalCompositeOperation = 'saturation';
     ctx.fillStyle = '#808080';
     ctx.fillRect(0, 0, OUT_W, OUT_H);
-    ctx.globalCompositeOperation = 'difference';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, OUT_W, OUT_H);
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = '#7A8EAC';
-    ctx.fillRect(0, 0, OUT_W, OUT_H);
+    if (!light) {
+      ctx.globalCompositeOperation = 'difference';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, OUT_W, OUT_H);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = '#7A8EAC';
+      ctx.fillRect(0, 0, OUT_W, OUT_H);
+    }
     ctx.globalCompositeOperation = 'source-over';
     const rain = wetFraction(rctx.getImageData(0, 0, OUT_W, OUT_H).data);
     ctx.globalAlpha = 0.85;
     ctx.drawImage(radar, 0, 0);
     ctx.globalAlpha = 1;
-    return { img: out, time: frame.time * 1000, rain };
+    return { img: out, light, time: frame.time * 1000, rain };
   },
   visible: ({ options, data }) => Boolean(data && (!options.onlyWhenRaining || data.rain > 0.0005)),
   render(g, { data, box, theme, kit, fmt, t: tr }) {
     if (!data) return;
-    const { colors, fonts } = theme;
+    const { fonts } = theme;
+    const isLight = isLightMap(data, theme), look = mapLook(isLight);
     if (data.img) {
       // Cropped to fill the box, centred: home stays in the middle.
       const k = Math.max(box.w / OUT_W, box.h / OUT_H);
       const sw = box.w / k, sh = box.h / k;
       g.drawImage(data.img, (OUT_W - sw) / 2, (OUT_H - sh) / 2, sw, sh, box.x, box.y, box.w, box.h);
     } else {
-      drawSampleRadar(g, box, kit);
+      drawSampleRadar(g, box, kit, look.ground);
     }
-    const hx = box.x + box.w / 2, hy = box.y + box.h / 2;
-    g.strokeStyle = colors.warn;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(hx, hy, clamp(box.h * 0.03, 5, 9), 0, Math.PI * 2);
-    g.stroke();
+    drawHome(g, theme, look, box.x + box.w / 2, box.y + box.h / 2, clamp(box.h * 0.03, 5, 9));
     const s = Math.round(clamp(box.h * 0.07, 11, 24));
     const credit = Math.round(clamp(s * 0.55, 9, 13));
     const label = `${tr({ en: 'radar', es: 'radar', 'zh-Hant': '雷達', 'zh-Hans': '雷达', de: 'Radar' })} ${fmt.time(data.time)}`;
-    // The map is always dark (whatever the theme): light captions on a dark band.
-    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.fillStyle = `rgba(${look.band},${isLight ? 0.75 : 0.55})`;
     g.fillRect(box.x, box.y + box.h - s * 1.5, box.w, s * 1.5);
-    const lw = kit.drawTracked(g, label, box.x + 8, box.y + box.h - s * 0.4, { size: s, family: fonts.mono, color: '#E6EDF5' });
+    const lw = kit.drawTracked(g, label, box.x + 8, box.y + box.h - s * 0.4, { size: s, family: fonts.mono, color: look.ink });
     const cw = box.w - lw - 24;
-    if (cw > 40) kit.drawTracked(g, kit.truncate(g, '© OpenStreetMap · RainViewer', cw, { size: credit, family: fonts.sans }), box.x + box.w - 8, box.y + box.h - s * 0.4, { size: credit, family: fonts.sans, color: '#9AA7B5', align: 'right' });
+    if (cw > 40) kit.drawTracked(g, kit.truncate(g, '© OpenStreetMap · RainViewer', cw, { size: credit, family: fonts.sans }), box.x + box.w - 8, box.y + box.h - s * 0.4, { size: credit, family: fonts.sans, color: look.dim, align: 'right' });
   },
   demo: ({ now }) => ({ data: { time: Math.floor((now - 7 * 60_000) / 600_000) * 600_000, rain: 0.08 } satisfies RainData }),
 });
