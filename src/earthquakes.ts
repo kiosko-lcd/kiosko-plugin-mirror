@@ -177,8 +177,8 @@ export const earthquakes = defineWidget({
     // when there's no room for both.
     let list = { ...box };
     let map: { cx: number; cy: number; r: number } | null = null;
-    const ns = Math.round(clamp(Math.min(box.w, box.h) * 0.05, 10, 16));
-    const side = Math.min(box.h, 300, box.w * 0.42);
+    const ns = Math.round(clamp(Math.min(box.w, box.h) * 0.05, 10, 32));
+    const side = Math.min(box.h, box.w * 0.42);
     if (box.h >= box.w * 0.9) {
       const d = Math.min(box.w, box.h * 0.48);
       if (d > 90) {
@@ -188,7 +188,7 @@ export const earthquakes = defineWidget({
       }
     } else if (box.w - side > 200 && side > 70) {
       map = { cx: box.x + side / 2, cy: box.y + box.h / 2 + ns / 2, r: Math.min(side / 2, (box.h - ns) / 2) - 3 };
-      const lx = box.x + side + clamp(side * 0.1, 12, 28);
+      const lx = box.x + side + clamp(side * 0.1, 12, 60);
       list = { x: lx, y: box.y, w: box.x + box.w - lx, h: box.h };
     }
     if (map) {
@@ -221,9 +221,13 @@ export const earthquakes = defineWidget({
     }
 
     // List: the latest, with magnitude, place, distance and when; what doesn't fit, summed up in the last line.
-    const plan = listLayout(list, quakes.length, options, { sizes: { detailed: { min: 30, max: 72 } }, moreH: Math.round(clamp(list.h * 0.12, 16, 30)) });
+    const plan = listLayout(list, quakes.length, options, { sizes: { detailed: { min: 30, max: box.h >= box.w * 1.6 ? 100 : 72 } }, moreH: Math.round(clamp(list.h * 0.12, 16, Math.max(30, list.h * 0.06))) });
     const rowH = plan.rowH;
-    const ms = Math.round(Math.min(rowH * 0.55, 40)), ps = Math.round(Math.min(rowH * 0.4, 28)), meta = Math.round(clamp(rowH * 0.28, 10, 20));
+    // As tall as the rows, while a place and how long ago still fit beside the magnitude.
+    const tall = Math.min(rowH, list.w / 3.4);
+    const ms = Math.round(tall * 0.55), ps = Math.round(tall * 0.4), meta = Math.round(Math.max(tall * 0.28, 10));
+    // On long rows, when it was goes at the right.
+    const long = list.w >= rowH * 8;
     const magW = kit.measureTracked(g, mag(8.8), { size: ms, family: fonts.sansBold });
     const shown = quakes.slice(0, plan.shown);
     shown.forEach((q, i) => {
@@ -231,12 +235,13 @@ export const earthquakes = defineWidget({
       const col = magColor(q.mag, colors);
       kit.drawTracked(g, mag(q.mag), list.x, y, { size: ms, family: fonts.sansBold, color: col === colors.inkDim ? colors.ink : col });
       const tx = list.x + magW + ms * 0.3;
-      const tw = list.x + list.w - tx;
+      const ago = f.ago(q.time);
+      const tw = list.x + list.w - tx - (long ? kit.drawTracked(g, ago, list.x + list.w, y - rowH * 0.1, { size: ps, family: fonts.sans, color: colors.inkDim, align: 'right' }) + ps : 0);
       const distance = `${Math.round(q.km)} km ${compass(q.bearing, tr)}`;
       const place = q.place ?? distance;
       kit.drawTracked(g, kit.truncate(g, place, tw, { size: ps, family: fonts.sans }), tx, y - rowH * 0.1, { size: ps, family: fonts.sans, color: colors.ink });
-      const line = `${q.place ? `${distance} · ` : ''}${f.ago(q.time)}`;
-      kit.drawTracked(g, kit.truncate(g, line, tw, { size: meta, family: fonts.sans }), tx, y + meta * 1.05, { size: meta, family: fonts.sans, color: colors.inkDim });
+      const line = long ? (q.place ? distance : '') : `${q.place ? `${distance} · ` : ''}${ago}`;
+      if (line) kit.drawTracked(g, kit.truncate(g, line, tw, { size: meta, family: fonts.sans }), tx, y + meta * 1.05, { size: meta, family: fonts.sans, color: colors.inkDim });
     });
     if (plan.more) {
       // "+N more", and the strongest and the whole count, which say more about a quiet month.

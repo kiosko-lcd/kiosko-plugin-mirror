@@ -158,16 +158,29 @@ export const onthisday = defineWidget({
     if (!data?.items.length) return;
     const { colors, fonts } = theme;
     const e = data.items[Math.floor(now / Math.max(60_000, options.changeMs)) % data.items.length]!;
-    const yearSize = Math.round(clamp(box.h * 0.24, 18, 64));
+    // In a column the year takes most of the width.
+    const column = box.h >= box.w * 1.3;
+    const yearSize = Math.round(column ? clamp(box.w * 0.27, 18, 200) : clamp(box.h * 0.24, 18, 64));
     const yw = kit.drawTracked(g, String(e.year), box.x, box.y + yearSize * 0.85, { size: yearSize, family: fonts.sansBold, color: colors.info });
     const ago = new Date(now).getFullYear() - e.year;
-    if (ago > 0) {
-      const s = Math.round(yearSize * 0.42);
+    const s = Math.round(yearSize * 0.42);
+    if (ago > 0 && column) {
+      const words = yearsAgo(ago, plural);
+      const size = kit.fitSize(g, words, box.w, { size: s, family: fonts.sans }, 11);
+      kit.drawTracked(g, words, box.x, box.y + yearSize * 0.95 + s, { size, family: fonts.sans, color: colors.inkDim });
+    } else if (ago > 0) {
       kit.drawTracked(g, kit.truncate(g, yearsAgo(ago, plural), box.w - yw - s, { size: s, family: fonts.sans }), box.x + yw + s * 0.6, box.y + yearSize * 0.82, { size: s, family: fonts.sans, color: colors.inkDim });
     }
-    const top = box.y + yearSize * 1.25;
+    const top = box.y + yearSize * 1.25 + (column && ago > 0 ? s * 1.2 : 0);
     const room = box.y + box.h - top;
-    const { size, lines } = layout(e.text, box.w, room, Math.round(clamp(yearSize * 0.68, 12, 42)), fonts.sans, (sz, max) => kit.wrapLines(g, e.text, box.w, max, { size: sz, family: fonts.sans }));
+    // The longest word stays whole however big the letters (Chinese breaks anywhere).
+    const wordW = /[\u3000-\u9fff]/.test(e.text) ? 0 : Math.max(...e.text.split(/\s+/).map((word) => kit.measureTracked(g, word, { size: 100, family: fonts.sans })));
+    const widest = Math.min(box.w / 8, wordW ? (box.w / wordW) * 100 : Infinity);
+    const at = (start: number) => layout(e.text, box.w, room, Math.round(start), fonts.sans, (sz, max) => kit.wrapLines(g, e.text, box.w, max, { size: sz, family: fonts.sans }));
+    const start = clamp(box.h * 0.24 * 0.68, 12, 42);
+    let { size, lines } = at(start);
+    // A short text that would leave a third of its room empty: bigger.
+    if (lines.length * size * 1.22 < room * 0.67) ({ size, lines } = at(Math.max(start, Math.min(widest, 110))));
     lines.forEach((l, i) => kit.drawTracked(g, l, box.x, top + size * 0.92 + i * size * 1.22, { size, family: fonts.sans, color: colors.ink }));
   },
   demo: ({ now, locale }) => {

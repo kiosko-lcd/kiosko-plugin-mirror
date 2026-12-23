@@ -6,7 +6,8 @@
  * move, the day you quit smoking) can count the days since instead: in
  * whole years on its anniversaries, highlighted every hundred days.
  */
-import { defineWidget, drawEmpty, drawMore, listLayout, listOptions, localize, t, type Localized, type PluralForms } from '@kiosko/sdk';
+import { defineWidget, drawEmpty, drawMore, listOptions, localize, t, type Localized, type PluralForms } from '@kiosko/sdk';
+import { flow, isBar, isColumn } from './columns.ts';
 import { anniversary, count, parseDay } from './days.ts';
 import { fit, line } from './draw.ts';
 import { clamp, dayOffset } from './util.ts';
@@ -180,36 +181,65 @@ export const countdown = defineWidget<typeof OPTIONS, CountdownEvent[]>({
     // Unconfigured in the editor: the sample dates (`data` only exists there).
     const list = countdownRows(eventsOf(options, data ?? (ctx.preview ? demoEvents(now, ctx.locale) : undefined)), now);
     if (!list.length) return drawEmpty(g, ctx, tr({ en: 'Nothing coming up', es: 'Nada a la vista', 'zh-Hant': '近期沒有事項', 'zh-Hans': '近期没有事项', de: 'Nichts in Sicht' }));
-    const plan = listLayout(box, list.length, options, { sizes: { 'one-line': { min: 24, max: 76 } } });
+    const { plan, colW, slots, hidden, more } = flow(box, list.length, options, { sizes: { 'one-line': { min: 24, max: isColumn(box) ? 130 : isBar(box) ? 100 : 76 } } });
     const rowH = plan.rowH;
-    const shown = list.slice(0, plan.shown).map((e) => ({ ...e, ...cell(e, ctx) }));
-    const size = Math.round(clamp(Math.min(rowH * 0.62, box.w / 8), 12, 48));
-    const unitSize = Math.round(size * 0.5);
+    const colorOf = (e: CountdownRow) => {
+      const level = e.since ? (e.milestone ? 'milestone' : 'normal') : countdownLevel(e.days, options);
+      return level === 'alert' ? colors.alert : level === 'warn' ? colors.warn : level === 'milestone' ? colors.ok : colors.ink;
+    };
+    const shown = list.slice(0, slots.length).map((e) => ({ ...e, ...cell(e, ctx) }));
+    if (isColumn(box) && rowH >= 90) {
+      // A column: the days big, and what they lead to under them, across the whole width.
+      const big = Math.round(Math.min(rowH * 0.46, colW * 0.3));
+      const small = Math.min(...shown.map((e) => fit(g, ctx, e.name, colW, Math.round(rowH * 0.25), Math.round(rowH * 0.14))));
+      shown.forEach((e, i) => {
+        const { x, y } = slots[i]!;
+        const base = y + big * 0.9;
+        const color = colorOf(e);
+        if (e.number !== undefined) {
+          const w = line(g, ctx, e.number, x, base, colW, { size: big, color });
+          line(g, ctx, e.unit!, x + w + big * 0.2, base, colW - w - big * 0.2, { size: Math.round(big * 0.5), color: colors.inkDim });
+        } else line(g, ctx, e.word!, x, base, colW, { size: fit(g, ctx, e.word!, colW, Math.round(big * 0.85), 12), color });
+        line(g, ctx, e.name, x, base + small * 1.35, colW, { size: small, color: colors.ink });
+      });
+      if (more) drawMore(g, ctx, { hidden, more });
+      return;
+    }
     // The number, right-aligned in its column, as wide as the longest one; its unit after it, as wide as the longest.
     const numbers = shown.filter((e) => e.number !== undefined);
-    const numW = Math.max(...numbers.map((e) => kit.measureTracked(g, e.number!, { size, family: fonts.sans })), kit.measureTracked(g, '00', { size, family: fonts.sans }));
-    const unitW = Math.max(0, ...numbers.map((e) => kit.measureTracked(g, e.unit!, { size: unitSize, family: fonts.sans })));
-    const nx = box.x + numW + size * 0.18 + unitW + size * 0.35;
-    // One size for every name: the largest at which they all fit (within limits).
-    const nameSize = Math.min(...shown.map((e) => kit.fitSize(g, e.name, box.x + box.w - nx, { size: Math.round(size * 0.8), family: fonts.sans }, Math.max(11, Math.round(size * 0.5)))));
+    const metricsOf = (size: number) => {
+      const unitSize = Math.round(size * 0.5);
+      const numW = Math.max(...numbers.map((e) => kit.measureTracked(g, e.number!, { size, family: fonts.sans })), kit.measureTracked(g, '00', { size, family: fonts.sans }));
+      const unitW = Math.max(0, ...numbers.map((e) => kit.measureTracked(g, e.unit!, { size: unitSize, family: fonts.sans })));
+      const indent = numW + size * 0.18 + unitW + size * 0.35;
+      const nameW = colW - indent;
+      // One size for every name: the largest at which they all fit (within limits).
+      const nameSize = Math.min(...shown.map((e) => kit.fitSize(g, e.name, nameW, { size: Math.round(size * 0.8), family: fonts.sans }, Math.max(11, Math.round(size * 0.5)))));
+      const cut = shown.some((e) => kit.measureTracked(g, e.name, { size: nameSize, family: fonts.sans }) > nameW);
+      return { size, unitSize, numW, indent, nameW, nameSize, cut };
+    };
+    let m = metricsOf(Math.round(clamp(Math.min(rowH * 0.62, colW / 8), 12, 160)));
+    // Big numbers never at the cost of a name cut short.
+    while (m.cut && m.size > 48) m = metricsOf(Math.max(48, Math.round(m.size * 0.9)));
+    const { size, unitSize, numW, indent, nameW, nameSize } = m;
     shown.forEach((e, i) => {
-      const base = plan.rows[i]!.y + rowH / 2 + size * 0.36;
-      const level = e.since ? (e.milestone ? 'milestone' : 'normal') : countdownLevel(e.days, options);
-      const color = level === 'alert' ? colors.alert : level === 'warn' ? colors.warn : level === 'milestone' ? colors.ok : colors.ink;
+      const { x, y } = slots[i]!;
+      const base = y + rowH / 2 + size * 0.36;
+      const color = colorOf(e);
       if (e.number !== undefined) {
-        kit.drawTracked(g, e.number, box.x + numW, base, { size, family: fonts.sans, color, align: 'right' });
-        kit.drawTracked(g, e.unit!, box.x + numW + size * 0.18, base, { size: unitSize, family: fonts.sans, color: colors.inkDim });
+        kit.drawTracked(g, e.number, x + numW, base, { size, family: fonts.sans, color, align: 'right' });
+        kit.drawTracked(g, e.unit!, x + numW + size * 0.18, base, { size: unitSize, family: fonts.sans, color: colors.inkDim });
       } else {
         // "today" / "tomorrow" / "yesterday" take the number's place, in its colour.
         // By its ink: a "y" may reach back past its start (a serif one does).
-        const wordW = nx - box.x - size * 0.3;
+        const wordW = indent - size * 0.3;
         const ws = fit(g, ctx, e.word!, wordW, Math.round(size * 0.8), unitSize);
-        line(g, ctx, e.word!, box.x, base, wordW, { size: ws, color });
+        line(g, ctx, e.word!, x, base, wordW, { size: ws, color });
       }
-      const name = kit.truncate(g, e.name, box.x + box.w - nx, { size: nameSize, family: fonts.sans });
-      kit.drawTracked(g, name, nx, base, { size: nameSize, family: fonts.sans, color: colors.ink });
+      const name = kit.truncate(g, e.name, nameW, { size: nameSize, family: fonts.sans });
+      kit.drawTracked(g, name, x + indent, base, { size: nameSize, family: fonts.sans, color: colors.ink });
     });
-    drawMore(g, ctx, plan, { indent: nx - box.x });
+    if (more) drawMore(g, ctx, { hidden, more }, { indent });
   },
   // Configured with options only: the sample dates are drawn by `render` in the editor.
   demo: ({ now, locale }) => ({ data: demoEvents(now, locale) }),

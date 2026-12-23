@@ -3,6 +3,7 @@
  * basemap and traffic tiles. The free tier requires an API key.
  */
 import { defineWidget, placeOf, PluginError, t, type Box, type Canvas, type Graphics, type RenderContext } from '@kiosko/sdk';
+import { drawHome, isLightMap, mapLook } from './map.ts';
 import { tilesAround, worldPx } from './rainmap.ts';
 import { clamp, noPlace, placeOptions, USER_AGENT, within } from './util.ts';
 
@@ -14,6 +15,8 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 export interface TrafficData {
   img?: Canvas;
+  /** The map was made light, for a light theme. */
+  light?: boolean;
   time: number;
   credit: string;
 }
@@ -35,12 +38,12 @@ async function tile(path: string, key: string, signal: AbortSignal): Promise<Buf
   return buf;
 }
 
-function drawSampleTraffic(g: Graphics, box: Box, kit: RenderContext<unknown, unknown>['kit']): void {
+function drawSampleTraffic(g: Graphics, box: Box, kit: RenderContext<unknown, unknown>['kit'], ground: string): void {
   g.save();
   g.beginPath();
   g.rect(box.x, box.y, box.w, box.h);
   g.clip();
-  g.fillStyle = '#0B0F14';
+  g.fillStyle = ground;
   g.fillRect(box.x, box.y, box.w, box.h);
   const rnd = kit.rng(37);
   for (let i = 0; i < 13; i++) {
@@ -58,11 +61,11 @@ export const trafficmap = defineWidget({
   id: 'trafficmap',
   name: { en: 'Traffic map', es: 'Mapa de tráfico', 'zh-Hant': '交通地圖', 'zh-Hans': '路况地图', de: 'Verkehrskarte' },
   description: {
-    en: 'Live traffic flow around your place on a dark TomTom map.',
-    es: 'Tráfico en tiempo real alrededor de tu ubicación sobre un mapa oscuro de TomTom.',
-    'zh-Hant': '在深色的 TomTom 地圖上顯示你所在地周圍的即時車流。',
-    'zh-Hans': '在深色的 TomTom 地图上显示你所在地周围的实时路况。',
-    de: 'Der Verkehrsfluss rund um deinen Standort live auf einer dunklen TomTom-Karte.',
+    en: 'Live traffic flow around your place on a TomTom map, dark or light like the theme.',
+    es: 'Tráfico en tiempo real alrededor de tu ubicación sobre un mapa de TomTom, oscuro o claro como el tema.',
+    'zh-Hant': '在 TomTom 地圖上顯示你所在地周圍的即時車流，深淺隨主題。',
+    'zh-Hans': '在 TomTom 地图上显示你所在地周围的实时路况，深浅随主题。',
+    de: 'Der Verkehrsfluss rund um deinen Standort live auf einer TomTom-Karte, dunkel oder hell wie das Design.',
   },
   icon: 'car',
   category: 'info',
@@ -82,7 +85,9 @@ export const trafficmap = defineWidget({
     ...placeOptions(),
   }),
   intervalMs: 10 * 60_000,
-  async fetch({ options, location, canvas, signal, now }): Promise<TrafficData> {
+  // For `size.dark`: the map matches the theme.
+  fetchSize: true,
+  async fetch({ options, location, canvas, signal, now, size: tileSize }): Promise<TrafficData> {
     const at = placeOf(options, location);
     if (!at) throw noPlace();
     const key = options.apiKey.trim();
@@ -105,6 +110,8 @@ export const trafficmap = defineWidget({
       });
     }
 
+    const light = tileSize?.dark === false;
+    const style = light ? 'light' : 'dark';
     const zoom = options.zoom;
     const center = worldPx(clamp(at.latitude, -MAX_LAT, MAX_LAT), at.longitude, zoom);
     const n = 2 ** zoom;
@@ -115,8 +122,8 @@ export const trafficmap = defineWidget({
         const x = ((t.x % n) + n) % n;
         const coords = `${zoom}/${x}/${t.y}`;
         const [base, flow] = await Promise.all([
-          tile(`/maps/orbis/display/raster/tile/${coords}?apiVersion=2&style=street-dark`, key, signal),
-          tile(`/maps/orbis/traffic/flow/raster/tile/${coords}?apiVersion=2&style=dark`, key, signal),
+          tile(`/maps/orbis/display/raster/tile/${coords}?apiVersion=2&style=street-${style}`, key, signal),
+          tile(`/maps/orbis/traffic/flow/raster/tile/${coords}?apiVersion=2&style=${style}`, key, signal),
         ]);
         return { ...t, base: await canvas.loadImage(base), flow: await canvas.loadImage(flow) };
       })),
@@ -126,35 +133,32 @@ export const trafficmap = defineWidget({
     }
     const out = canvas.createCanvas(OUT_W, OUT_H);
     const ctx = out.getContext('2d');
-    ctx.fillStyle = '#0B0F14';
+    ctx.fillStyle = mapLook(light).ground;
     ctx.fillRect(0, 0, OUT_W, OUT_H);
     for (const image of images) {
       const x = image.dx * SCALE, y = image.dy * SCALE, size = 256 * SCALE;
       ctx.drawImage(image.base, x, y, size, size);
       ctx.drawImage(image.flow, x, y, size, size);
     }
-    return { img: out, time: now, credit: caption.copyrightsCaption };
+    return { img: out, light, time: now, credit: caption.copyrightsCaption };
   },
   render(g, { data, box, theme, kit, fmt, t: tr }) {
     if (!data) return;
+    const look = mapLook(isLightMap(data, theme));
     if (data.img) {
       const k = Math.max(box.w / OUT_W, box.h / OUT_H);
       const sw = box.w / k, sh = box.h / k;
       g.drawImage(data.img, (OUT_W - sw) / 2, (OUT_H - sh) / 2, sw, sh, box.x, box.y, box.w, box.h);
     } else {
-      drawSampleTraffic(g, box, kit);
+      drawSampleTraffic(g, box, kit, look.ground);
     }
-    g.strokeStyle = theme.colors.warn;
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(box.x + box.w / 2, box.y + box.h / 2, clamp(box.h * 0.03, 5, 9), 0, Math.PI * 2);
-    g.stroke();
+    drawHome(g, theme, look, box.x + box.w / 2, box.y + box.h / 2, clamp(box.h * 0.03, 5, 9));
     const size = Math.round(clamp(box.h * 0.07, 11, 24));
     const creditSize = Math.round(clamp(size * 0.55, 9, 13));
-    g.fillStyle = 'rgba(0,0,0,0.70)';
+    g.fillStyle = `rgba(${look.band},0.70)`;
     g.fillRect(box.x, box.y + box.h - size - creditSize - 12, box.w, size + creditSize + 12);
-    kit.drawTracked(g, `${tr({ en: 'traffic', es: 'tráfico', 'zh-Hant': '交通', 'zh-Hans': '路况', de: 'Verkehr' })} ${fmt.time(data.time)}`, box.x + 8, box.y + box.h - creditSize - 8, { size, family: theme.fonts.mono, color: '#E6EDF5' });
-    kit.drawTracked(g, data.credit, box.x + 8, box.y + box.h - 4, { size: creditSize, family: theme.fonts.sans, color: '#E6EDF5' });
+    kit.drawTracked(g, `${tr({ en: 'traffic', es: 'tráfico', 'zh-Hant': '交通', 'zh-Hans': '路况', de: 'Verkehr' })} ${fmt.time(data.time)}`, box.x + 8, box.y + box.h - creditSize - 8, { size, family: theme.fonts.mono, color: look.ink });
+    kit.drawTracked(g, data.credit, box.x + 8, box.y + box.h - 4, { size: creditSize, family: theme.fonts.sans, color: look.ink });
   },
   demo: ({ now }) => ({ data: { time: now, credit: '©TomTom, ©OpenStreetMap' } satisfies TrafficData }),
 });

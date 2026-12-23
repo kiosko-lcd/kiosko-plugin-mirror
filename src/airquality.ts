@@ -6,6 +6,7 @@
  * levels (low, moderate, high) are a rough guide.
  */
 import { defineWidget, hanScript, placeOf, t, type Localized } from '@kiosko/sdk';
+import { isInk, onLight, readable } from './draw.ts';
 import { clamp, fmt, noPlace, placeOptions, within } from './util.ts';
 
 export const POLLEN = {
@@ -158,7 +159,9 @@ export const airquality = defineWidget({
     const { colors, fonts } = theme;
     const index = data.index ?? 'european';
     const cat = aqiCategory(data.aqi, index);
-    const col = LEVEL_COLOR[index][cat.level]!;
+    const level = LEVEL_COLOR[index][cat.level]!;
+    // The scales are made for a dark card; on a light one the greens and yellows need to go darker.
+    const col = isInk(theme) ? colors.ink : onLight(colors.surface) ? readable(level, colors.surface) : level;
     const label = tr(cat.label);
     const indexName = INDEX_NAME[index];
     const gases: [string, number][] = [[tr({ en: 'PM2.5', es: 'PM2,5', 'zh-Hant': 'PM2.5', 'zh-Hans': 'PM2.5', de: 'PM2,5' }), data.pm2_5], ['PM10', data.pm10], ['O₃', data.ozone], ['NO₂', data.no2]];
@@ -196,7 +199,7 @@ export const airquality = defineWidget({
 
     if (box.w >= 440 && box.w >= box.h * 2.2) {
       // Wide and short: index | gases (2 × 2) | pollen, side by side.
-      const k = clamp(box.h / 150, 0.5, 1.6);
+      const k = clamp(box.h / 150, 0.5, 4);
       const colW = box.w / (showPollen ? 3.1 : 2.2);
       const big = Math.round(Math.min(box.h * 0.62, colW * 0.5));
       const w = kit.drawTracked(g, String(data.aqi), box.x, box.y + big * 0.86, { size: big, family: fonts.sansBold, color: col });
@@ -204,13 +207,33 @@ export const airquality = defineWidget({
       const ls = kit.fitSize(g, label, colW - 8, { size: Math.round(28 * k), family: fonts.sans }, Math.round(14 * k));
       kit.drawTracked(g, kit.truncate(g, label, colW - 8, { size: ls, family: fonts.sans }), box.x, box.y + big * 0.86 + ls * 1.4, { size: ls, family: fonts.sans, color: col });
       const gx0 = box.x + colW, gw = colW * 0.55;
-      const vs = Math.round(clamp(box.h * 0.24, 14, 44)), us = Math.round(vs * 0.42);
+      const vs = Math.round(clamp(Math.min(box.h * 0.24, gw * 0.45), 14, 120)), us = Math.round(clamp(vs * 0.42, 9, gw / 6));
       gases.forEach(([name, v], i) => {
         const gx = gx0 + (i % 2) * gw, gy = box.y + vs * 0.9 + Math.floor(i / 2) * (box.h / 2);
         kit.drawTracked(g, fmt(Math.round(v), locale), gx, gy, { size: vs, family: fonts.sans, color: colors.ink });
         kit.drawTracked(g, `${name} µg/m³`, gx, gy + us * 1.3, { size: us, family: fonts.sans, color: colors.inkDim });
       });
-      if (showPollen) drawPollen(gx0 + 2 * gw + 8 * k, box.y + vs * 0.7, box.x + box.w - (gx0 + 2 * gw + 8 * k), Math.round(clamp(box.h * 0.17, 12, 30)), true);
+      if (showPollen) drawPollen(gx0 + 2 * gw + 8 * k, box.y + vs * 0.7, box.x + box.w - (gx0 + 2 * gw + 8 * k), Math.round(clamp(Math.min(box.h * 0.17, (box.x + box.w - gx0 - 2 * gw) / 9), 12, 80)), true);
+      return;
+    }
+
+    if (box.h >= box.w * 1.5) {
+      // A column: the index across the width, its name under it, the gases two by two, the pollen in lines.
+      const u = Math.min(box.w, box.h / (showPollen ? 2.4 : 1.9));
+      const big = Math.round(u * 0.5);
+      let y = box.y + big * 0.86;
+      const w = kit.drawTracked(g, String(data.aqi), box.x, y, { size: big, family: fonts.sansBold, color: col });
+      kit.drawTracked(g, indexName, box.x + w + u * 0.04, y - big * 0.5, { size: Math.round(u * 0.09), family: fonts.sans, color: colors.inkDim });
+      const ls = kit.fitSize(g, label, box.w, { size: Math.round(u * 0.17), family: fonts.sans }, Math.round(u * 0.07));
+      y += u * 0.22;
+      kit.drawTracked(g, kit.truncate(g, label, box.w, { size: ls, family: fonts.sans }), box.x, y, { size: ls, family: fonts.sans, color: col });
+      const vs = Math.round(u * 0.17), us = Math.max(10, Math.round(u * 0.07));
+      gases.forEach(([name, v], i) => {
+        const gx = box.x + (i % 2) * (box.w / 2), gy = y + u * 0.26 + Math.floor(i / 2) * u * 0.32;
+        kit.drawTracked(g, fmt(Math.round(v), locale), gx, gy, { size: vs, family: fonts.sans, color: colors.ink });
+        kit.drawTracked(g, kit.truncate(g, `${name} µg/m³`, box.w / 2 - 4, { size: us, family: fonts.sans }), gx, gy + us * 1.3, { size: us, family: fonts.sans, color: colors.inkDim });
+      });
+      if (showPollen) drawPollen(box.x, y + u * 0.88, box.w, Math.max(11, Math.round(u * 0.1)), true);
       return;
     }
 

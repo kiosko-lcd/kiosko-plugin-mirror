@@ -155,14 +155,17 @@ export const nowplaying = defineWidget({
     return art ? { ...best, art } : best;
   },
   visible: ({ options, data }) => Boolean(data && (data.status === 'Playing' || (options.showPaused && data.status === 'Paused'))),
-  render(g, { data, now, box, theme, kit, options }) {
+  render(g, { data, now, box: tile, theme, kit, options }) {
     if (!data) return;
+    // A column: cover, text and bar kept together in the middle, not spread along it.
+    const blockH = Math.min(tile.h, tile.w * 1.9);
+    const box = { ...tile, y: tile.y + (tile.h - blockH) / 2, h: blockH };
     const { colors, fonts } = theme;
     // Tall tiles: cover on top, text below. Otherwise cover on the left.
     const tall = box.h >= box.w * 0.85;
     let x = box.x, w = box.w, top = box.y;
     if (options.showCover) {
-      const side = tall ? Math.min(box.w, box.h * 0.5) : Math.min(box.h, 300, box.w * 0.4);
+      const side = tall ? Math.min(box.w, box.h * 0.5) : Math.min(box.h, Math.max(300, box.h * 0.8), box.w * 0.4);
       if (side >= 48) {
         const ax = tall ? box.x + (box.w - side) / 2 : box.x, ay = tall ? box.y : box.y + (box.h - side) / 2;
         if (data.art) g.drawImage(data.art, ax, ay, side, side);
@@ -177,7 +180,7 @@ export const nowplaying = defineWidget({
     const h = box.y + box.h - top;
     const hasBar = data.lengthMs > 0;
     const barBlock = hasBar ? clamp(h * 0.22, 26, 56) : 0;
-    const titleSize = Math.round(clamp(Math.min(h * (tall ? 0.24 : 0.2), w / 7), 14, 46));
+    const titleSize = Math.round(clamp(Math.min(h * (tall ? 0.24 : 0.2), w / 7), 14, 90));
     const whoSize = Math.round(titleSize * 0.7);
     // Two lines of title when there is room, one otherwise.
     const twoLines = h - barBlock >= titleSize * 2.3 + whoSize * 1.4;
@@ -192,7 +195,10 @@ export const nowplaying = defineWidget({
     }
     const who = [data.artists.join(', '), data.album].filter(Boolean).join(' · ');
     if (who && y + whoSize * 0.1 <= box.y + box.h - barBlock) {
-      kit.drawTracked(g, kit.truncate(g, who, w, { size: whoSize, family: fonts.sans }), tx, y + whoSize * 0.1, { size: whoSize, family: fonts.sans, color: colors.inkDim, align });
+      // Smaller before cut.
+      const least = Math.min(whoSize, Math.max(12, Math.round(whoSize * 0.65)));
+      const size = kit.measureTracked(g, who, { size: least, family: fonts.sans }) <= w ? kit.fitSize(g, who, w, { size: whoSize, family: fonts.sans }, least) : whoSize;
+      kit.drawTracked(g, kit.truncate(g, who, w, { size, family: fonts.sans }), tx, y + whoSize * 0.1, { size, family: fonts.sans, color: colors.inkDim, align });
     }
     if (hasBar) {
       const pos = positionAt(data, now);

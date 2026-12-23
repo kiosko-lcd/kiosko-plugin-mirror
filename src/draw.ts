@@ -20,6 +20,29 @@ export function mix(a: string, b: string, t: number): string {
   return `#${c(r1, r2)}${c(g1, g2)}${c(b1, b2)}`;
 }
 
+/** WCAG relative luminance, 0..1. */
+function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two colours, 1..21. */
+export function contrast(a: string, b: string): number {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** A light ground, that black reads better on than white. */
+export const onLight = (ground: string) => contrast('#000000', ground) > contrast('#FFFFFF', ground);
+
+/** `color`, darkened or lightened just enough to read on `ground` (4.5:1, WCAG's for text). */
+export function readable(color: string, ground: string): string {
+  const to = onLight(ground) ? '#000000' : '#FFFFFF';
+  let c = color;
+  for (let t = 0.05; contrast(c, ground) < 4.5 && t <= 1; t += 0.05) c = mix(color, to, t);
+  return c;
+}
+
 /** The e-ink themes: greys only, so what colour says is said in words too. */
 export const isInk = (theme: Theme) => theme.id.startsWith('ink');
 

@@ -7,7 +7,8 @@
  * What was done when is kept in the plugin's data folder, shared by every
  * screen; a day in the options does for a screen without touch.
  */
-import { defineWidget, drawEmpty, drawMore, listLayout, listOptions, localize, t, type Box, type ListPlan, type Localized, type PluralForms, type RenderContext } from '@kiosko/sdk';
+import { defineWidget, drawEmpty, drawMore, listOptions, localize, t, type Box, type Localized, type PluralForms, type RenderContext } from '@kiosko/sdk';
+import { flow, isBar, isColumn, type Slots } from './columns.ts';
 import { addPeriod, calendarDays, count, parseDay, shortDate, UNITS, type Unit } from './days.ts';
 import { fit, isInk, line, measure, mix } from './draw.ts';
 import { EMPTY, keyOf, MARKS, marksOf, writeMark, type Chore, type Marks } from './marks.ts';
@@ -187,45 +188,12 @@ function subject(ctx: Ctx): { tasks: ChoreTask[]; marks: Marks } {
   return ctx.data ?? (ctx.preview ? demoChores(ctx.now, ctx.locale ?? 'en') : { tasks: [], marks: marksOf(ctx.sources) });
 }
 
-/** Where each chore goes: in rows, and in columns side by side on a wide bar. */
-export interface Slots {
-  /** The rows of one column (all columns are alike). */
-  plan: ListPlan<'one-line' | 'detailed'>;
-  colW: number;
-  /** One box per chore shown, column after column. */
-  slots: Box[];
-  hidden: number;
-  /** Where "+N more" goes: under the last column. */
-  more: Box | null;
-}
-
-const COL_GAP = 24;
-
-/** The rows (and columns), laid out the same for `render` and `tap`. */
-export function slotsOf(box: Box, n: number, options: Pick<Opts, 'rows' | 'layout'>): Slots {
-  const limit = options.rows > 0 ? Math.min(n, options.rows) : n;
-  // Columns of at least 560 px on a wide bar, as few as hold the chores.
-  let cols = box.w >= 900 && box.w >= box.h * 2.8 ? Math.max(1, Math.min(limit, 4, Math.floor((box.w + COL_GAP) / (560 + COL_GAP)))) : 1;
-  cols = Math.max(1, Math.ceil(limit / Math.ceil(limit / cols)));
-  const colW = (box.w - COL_GAP * (cols - 1)) / cols;
-  const plan = listLayout({ x: box.x, y: box.y, w: colW, h: box.h }, Math.ceil(n / cols), { rows: options.rows > 0 ? Math.ceil(options.rows / cols) : 0, layout: options.layout }, {
-    sizes: { 'one-line': { min: 24, max: 64 }, detailed: { min: 44, max: 96 } },
+/** The rows (and columns on a wide bar), laid out the same for `render` and `tap`. */
+export const slotsOf = (box: Box, n: number, options: Pick<Opts, 'rows' | 'layout'>): Slots<'one-line' | 'detailed'> =>
+  flow(box, n, options, {
+    sizes: { 'one-line': { min: 24, max: 64 }, detailed: { min: 44, max: isColumn(box) ? 140 : isBar(box) ? 120 : 96 } },
     auto: (b, k) => (b.h / Math.max(k, 1) >= 56 ? 'detailed' : 'one-line'),
   });
-  const slots: Box[] = [];
-  for (let c = 0; c < cols; c++) for (const r of plan.rows) if (slots.length < limit) slots.push({ ...r, x: box.x + c * (colW + COL_GAP), w: colW });
-  const hidden = n - slots.length;
-  const lastX = box.x + (cols - 1) * (colW + COL_GAP);
-  let more: Box | null = null;
-  if (hidden > 0 && plan.more) more = { ...plan.more, x: lastX, w: colW };
-  else if (hidden > 0 && slots.length) {
-    // Cut by the rows asked for, with room under the rows: the line there.
-    const bottom = Math.max(...slots.map((r) => r.y + r.h));
-    const h = Math.min(24, box.y + box.h - bottom);
-    if (h >= 12) more = { x: lastX, y: bottom, w: colW, h };
-  }
-  return { plan, colW, slots, hidden, more };
-}
 
 /** The first column of a row: how late or how soon, a number with its unit or a word, and its colour. */
 function cell(c: DueChore, ctx: Pick<RenderContext<unknown, unknown>, 't' | 'plural' | 'locale' | 'theme'>): { number?: string; unit?: string; word?: string; color: string } {
@@ -319,7 +287,7 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
     const numbers = shown.filter((r) => r.number !== undefined);
     /** Sizes and columns of a row: side by side, or (narrow) how late or soon above and the chore under it at full width. */
     const metricsOf = (narrow: boolean) => {
-      const size = Math.round(clamp(Math.min(rowH * (narrow ? (rowH >= 84 ? 0.3 : 0.38) : detailed ? 0.46 : 0.62), colW / 8), 12, 44));
+      const size = Math.round(clamp(Math.min(rowH * (narrow ? (rowH >= 84 ? 0.3 : 0.38) : detailed ? 0.46 : 0.62), colW / 8), 12, 160));
       const unitSize = Math.max(minText, Math.round(size * 0.5));
       const numW = narrow ? 0 : Math.max(measure(g, ctx, '00', { size }), ...numbers.map((r) => measure(g, ctx, r.number!, { size })));
       const unitW = Math.max(0, ...numbers.map((r) => measure(g, ctx, r.unit!, { size: unitSize })));
@@ -369,7 +337,7 @@ export const upkeep = defineWidget<typeof OPTIONS, Data, UpkeepView>({
     if (more) drawMore(g, ctx, { hidden, more }, { indent });
     // Room under the rows, where taps reach: how to mark one done.
     const bottom = more ? more.y + more.h : Math.max(...slots.map((r) => r.y + r.h));
-    const hs = Math.max(minText, Math.round(clamp(rowH * 0.3, 10, 20)));
+    const hs = Math.max(minText, Math.round(clamp(rowH * 0.3, 10, Math.max(20, box.h * 0.04))));
     if (ctx.touch && !asking && box.y + box.h - bottom >= hs * 1.8) line(g, ctx, ctx.t(T.hint), box.x, box.y + box.h - hs * 0.45, box.w, { size: hs, color: k.inkFaint });
   },
   demo: ({ now, locale }) => ({ data: demoChores(now, locale) }),

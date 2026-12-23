@@ -66,6 +66,9 @@ export function pick(p: Phrases, now: number, changeMs: number): string | null {
   return pool[Math.floor(now / Math.max(60_000, changeMs)) % pool.length]!;
 }
 
+/** The largest letter size when the user sets none. */
+const DEFAULT_MAX = 56;
+
 const listField = (label: Localized) =>
   t.list(t.string({ placeholder: '…' }), { label, help: { en: 'Leave every list empty to use the built-in phrases, in your language.', es: 'Con todas las listas vacías salen las frases de serie, en tu idioma.', 'zh-Hant': '所有清單都留空，就會使用內建的語句（以你的語言顯示）。', 'zh-Hans': '所有列表都留空，就会使用内置的语句（以你的语言显示）。', de: 'Lass alle Listen leer, um die eingebauten Sprüche in deiner Sprache zu nutzen.' } });
 
@@ -83,7 +86,7 @@ export const compliments = defineWidget({
     evening: listField({ en: 'Evening and night', es: 'Noche', 'zh-Hant': '傍晚與夜間', 'zh-Hans': '傍晚和夜间', de: 'Abends und nachts' }),
     anytime: listField({ en: 'Any time', es: 'A cualquier hora', 'zh-Hant': '任何時段', 'zh-Hans': '任何时段', de: 'Jederzeit' }),
     changeMs: t.duration({ default: 30 * 60_000, min: 60_000, label: { en: 'Change every', es: 'Cambia cada', 'zh-Hant': '更換間隔', 'zh-Hans': '切换间隔', de: 'Wechselt alle' } }),
-    maxSize: t.integer({ default: 56, min: 16, max: 200, unit: 'px', slider: true, label: { en: 'Largest letter size', es: 'Tamaño máximo de letra', 'zh-Hant': '最大字級', 'zh-Hans': '最大字号', de: 'Größte Schriftgröße' } }),
+    maxSize: t.integer({ default: DEFAULT_MAX, min: 16, max: 200, unit: 'px', slider: true, label: { en: 'Largest letter size', es: 'Tamaño máximo de letra', 'zh-Hant': '最大字級', 'zh-Hans': '最大字号', de: 'Größte Schriftgröße' } }),
     align: t.enum(['left', 'center', 'right'] as const, { label: { en: 'Alignment', es: 'Alineación', 'zh-Hant': '對齊', 'zh-Hans': '对齐', de: 'Ausrichtung' }, labels: { left: { en: 'Left', es: 'Izquierda', 'zh-Hant': '靠左', 'zh-Hans': '左对齐', de: 'Links' }, center: { en: 'Centre', es: 'Centro', 'zh-Hant': '置中', 'zh-Hans': '居中', de: 'Mitte' }, right: { en: 'Right', es: 'Derecha', 'zh-Hant': '靠右', 'zh-Hans': '右对齐', de: 'Rechts' } } }),
   }),
   redraw: 'minute',
@@ -95,7 +98,9 @@ export const compliments = defineWidget({
     // ellipsis and without cutting a word in two («Respi / ra.»).
     // Chinese and Japanese break between any two characters: no words to keep.
     const words = /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(text) ? [] : text.split(/\s+/).filter(Boolean);
-    let size = Math.round(clamp(options.maxSize, 12, box.h));
+    // Left at its default, the limit grows in a big tile; set by the user, it is the limit.
+    const max = options.maxSize === DEFAULT_MAX ? Math.max(DEFAULT_MAX, Math.min(box.h * (box.w >= box.h * 4 ? 0.36 : 0.28), box.w * 0.2)) : options.maxSize;
+    let size = Math.round(clamp(max, 12, box.h));
     let lines: string[] = [];
     for (; size >= 12; size -= 2) {
       const maxLines = Math.max(1, Math.min(4, Math.floor(box.h / (size * 1.2))));
